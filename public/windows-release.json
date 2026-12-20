@@ -1,21 +1,20 @@
 {
   "available": true,
-  "versionCode": 54,
-  "versionName": "2.1.2",
-  "title": "HaiCubeLauncher 2.1.2",
-  "exeUrl": "/downloads/HaiCubeLauncher-2.1.2-windows-x64.exe",
-  "sha256": "ea5bf33ff085d6ac9954e756262e319c08537e05d0774d376488d579518d38a7",
-  "size": 120990720,
-  "publishedAt": "2026-12-17T17:31:52.998Z",
+  "versionCode": 55,
+  "versionName": "2.2.0",
+  "title": "HaiCubeLauncher 2.2.0",
+  "exeUrl": "/downloads/HaiCubeLauncher-2.2.0-windows-x64.exe",
+  "sha256": "1ceef1f93d3f91cbc74b41d44217ebfcddce612ef50091d7f152c4ab7038d244",
+  "size": 118987264,
+  "publishedAt": "2026-12-20T15:59:13.053Z",
   "minVersionCode": null,
   "notes": [
-    "修复通过 FCL 等第三方启动器导入的 Forge 1.7.2 实例因版本描述缺少客户端下载信息而无法启动的问题；本地已有合并客户端 jar 时直接使用。",
-    "游戏正常退出（退出码 0）时不再弹出“代码 0”提示，异常退出仍会提示。",
-    "新增界面切换动画：Windows 主页面、设置分类和实例分类切换时淡入滑动；设置 > 启动器 > 外观新增“界面切换动画”开关，默认开启。"
+    "改为 PCL 风格单文件 EXE：去掉安装程序，下载后直接运行，无需安装。请把 EXE 放到你希望作为游戏目录的位置。",
+    "首次运行会把内部运行环境解压到 %LOCALAPPDATA%\\HaiCubeLauncher\\engine\\2.2.0，之后直接启动。",
+    "游戏目录固定为 EXE 所在目录的 .minecraft：设置里移除了“实例安装路径”和“从路径导入所有实例”；新建实例、导入目标与未隔离实例的共享目录都使用这里。已有实例保留原路径。"
   ],
-  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.1.2/HaiCubeLauncher-2.1.2-windows-x64.exe",
-  "portableUrl": "/downloads/HaiCubeLauncher-2.1.2-windows-x64-portable.zip",
-  "portableSha256": "b34938157f08ccfe0b998c21a89104d6e6ff3171e1332933c56c24b60bb5a617",
-  "portableSize": 118954661,
-  "githubPortableUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.1.2/HaiCubeLauncher-2.1.2-windows-x64-portable.zip"
+  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.2.0/HaiCubeLauncher-2.2.0-windows-x64.exe",
+  "portableUrl": "/downloads/HaiCubeLauncher-2.2.0-windows-x64-portable.zip",
+  "portableSha256": "2205fb1dbce08f83d6527d2410981006e2a71c1a156503af0e30448f1df223fe",
+  "portableSize": 118860987
 }

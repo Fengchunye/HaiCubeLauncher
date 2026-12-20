@@ -1,6 +1,5 @@
 package top.haicube.hcl.desktop.data
 
-import java.io.File
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -89,8 +88,6 @@ data class DesktopSettings(
     val lastLaunchedVersionCode: Int = 0,
     /** Servers the player added to the status page. */
     val customServers: List<DesktopCustomServer> = emptyList(),
-    /** Folder containing Minecraft version profiles used by "import all instances". */
-    val instanceFolderPath: String = defaultInstanceFolderPath(),
     /** Default for versions that do not override the isolation setting. */
     val versionIsolationDefault: Boolean = true,
     /** Default launch state for versions that do not override the window mode. */
@@ -126,12 +123,6 @@ fun DesktopInstance.effectiveWindowMode(settings: DesktopSettings): GameWindowMo
 /** Instance override first, then the global game-Java selection; blank means auto. */
 fun DesktopInstance.effectiveJavaPath(settings: DesktopSettings): String =
     javaPath.trim().ifBlank { settings.javaPath.trim() }
-
-fun defaultInstanceFolderPath(): String {
-    val appData = System.getenv("APPDATA")?.trim().orEmpty()
-    if (appData.isEmpty()) return ""
-    return File(appData, ".minecraft").takeIf { it.isDirectory }?.absolutePath.orEmpty()
-}
 
 const val MEMORY_MODE_AUTO = "auto"
 const val MEMORY_MODE_MANUAL = "manual"

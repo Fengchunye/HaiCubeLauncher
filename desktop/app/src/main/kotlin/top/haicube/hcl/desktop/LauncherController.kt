@@ -158,8 +158,8 @@ data class DesktopCapeState(
 }
 
 object DesktopBuildInfo {
-    const val VERSION = "2.1.2"
-    const val VERSION_CODE = 54
+    const val VERSION = "2.2.0"
+    const val VERSION_CODE = 55
     const val MICROSOFT_CLIENT_ID = "b9255dfc-01d9-45a9-8f57-d6d37d9aa58e"
     const val DEFAULT_SERVER_URL = "https://hcl.fengchunye.top"
 
@@ -223,6 +223,8 @@ class LauncherController(
     private var javaScanJob: Job? = null
 
     init {
+        // Keep the portable game folder discoverable beside the launcher EXE.
+        runCatching { store.installationRoot().mkdirs() }
         val hadSettings = File(store.root, "desktop/settings.json").isFile
         val previousVersionCode = settings.value.lastLaunchedVersionCode
         if (
@@ -259,6 +261,7 @@ class LauncherController(
     }
 
     val dataRoot: File get() = store.root
+    val minecraftDirectory: File get() = store.installationRoot()
     val serverUrl: String get() = DesktopBuildInfo.serverUrl
 
     fun contentInstallDirectory(instanceId: String, projectType: String): File? {
@@ -1146,7 +1149,7 @@ class LauncherController(
             store.saveInstances(next)
         }
 
-    fun sharedGameDir(): File = store.sharedGameDir(settings.value)
+    fun sharedGameDir(): File = store.sharedGameDir()
 
     fun refreshJavaRuntimes() {
         val generation = ++javaScanGeneration
@@ -1707,13 +1710,9 @@ class LauncherController(
             notify("请选择 ${loader} 版本")
             return null
         }
-        val root = store.installationRoot(settings.value)
-        if (root == null) {
-            notify("请先在设置中填写有效的实例安装路径")
-            return null
-        }
+        val root = store.installationRoot()
         if (!runCatching { root.mkdirs() || root.isDirectory }.getOrDefault(false)) {
-            notify("无法创建实例安装路径：${root.absolutePath}")
+            notify("无法创建游戏目录：${root.absolutePath}")
             return null
         }
         val dataFolder = allocateDataFolder(root, name)

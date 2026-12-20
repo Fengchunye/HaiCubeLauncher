@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Publish a built Windows EXE installer to the HCL server's static downloads and update
- * the Windows update manifest.
+ * Publish a built single-file Windows EXE to the HCL server's static downloads and update
+ * the Windows update manifest. The optional portable ZIP is an internal update payload
+ * for existing clients and is not uploaded to GitHub Releases by this script.
  *
  * Usage:
  *   npm run publish:windows -- \
- *     --exe desktop/app/build/compose/binaries/main/exe/HaiCubeLauncher-2.0.17.exe \
- *     --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.0.17-windows-x64-portable.zip \
- *     --version-code 51 --version-name 2.0.17 --notes "Windows 桌面版"
+ *     --exe desktop/dist/HaiCubeLauncher-2.2.0-windows-x64.exe \
+ *     --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.2.0-windows-x64-portable.zip \
+ *     --version-code 55 --version-name 2.2.0 --notes "Windows 单文件版"
  */
 import { createHash } from "node:crypto";
 import {
@@ -34,7 +35,7 @@ Usage:
   npm run publish:windows -- --exe <file> --version-code <n> --version-name <x.y.z> [options]
 
 Required:
-  --exe <path>            Built EXE installer (relative to the repository root or absolute)
+  --exe <path>            Built single-file EXE (relative to the repository root or absolute)
   --version-code <n>      Positive integer matching the app's update version code
   --version-name <text>   Version name matching the app (for example 2.0.17)
 
@@ -44,7 +45,7 @@ Options:
   --notes-file <path>     Read release notes from a UTF-8 text file (one per line)
   --min-version-code <n>  Optional minimum version allowed to update
   --github-exe-url <url>  Override the default GitHub Releases EXE URL
-  --portable-zip <path>   Portable ZIP used for in-place, installer-free updates
+  --portable-zip <path>   Internal engine update ZIP for 2.0.15+ clients (server only)
   --github-portable-url <url>  Optional GitHub Releases URL for the portable ZIP
   --help                  Show this help
 `);
@@ -161,7 +162,7 @@ function main() {
       portableTarget,
     };
   } else {
-    console.warn("[publish-windows] WARNING: no --portable-zip supplied; installer-free updates will not be available.");
+    console.warn("[publish-windows] WARNING: no --portable-zip supplied; in-app engine updates will not be available.");
   }
   const githubPortableUrl = String(options.githubPortableUrl || "").trim();
 

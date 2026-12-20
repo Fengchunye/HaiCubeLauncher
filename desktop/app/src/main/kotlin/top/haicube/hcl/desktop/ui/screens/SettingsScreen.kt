@@ -2,7 +2,6 @@ package top.haicube.hcl.desktop.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
@@ -46,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +75,6 @@ import top.haicube.hcl.desktop.data.PROCESS_PRIORITY_HIGH
 import top.haicube.hcl.desktop.data.PROCESS_PRIORITY_NORMAL
 import top.haicube.hcl.desktop.game.AutoMemory
 import top.haicube.hcl.desktop.game.JavaRuntime
-import top.haicube.hcl.desktop.game.MinecraftInstallationScanner
 import top.haicube.hcl.desktop.ui.HCL_ACCENTS
 import top.haicube.hcl.desktop.ui.Badge
 import top.haicube.hcl.desktop.ui.ChoiceChip
@@ -696,64 +692,15 @@ private fun ManageSettingsPage(
             )
         }
         Spacer(Modifier.height(12.dp))
-        SettingsCard("实例安装路径") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CompactTextField(
-                    value = settings.instanceFolderPath,
-                    onValueChange = { path ->
-                        controller.updateSettings { it.copy(instanceFolderPath = path) }
-                    },
-                    placeholder = "实例文件夹路径：选择 .minecraft 或 versions",
-                    trailingIcon = {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                val current = settings.instanceFolderPath.trim()
-                                    .takeIf { it.isNotEmpty() }
-                                    ?.let(::File)
-                                    ?.takeIf { it.isDirectory }
-                                val chosen = chooseMinecraftDirectory(
-                                    current ?: MinecraftInstallationScanner.defaultMinecraftDir(),
-                                )
-                                if (chosen != null) {
-                                    controller.updateSettings {
-                                        it.copy(instanceFolderPath = chosen.absolutePath)
-                                    }
-                                }
-                            },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.FolderOpen,
-                                contentDescription = "选择实例文件夹",
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(10.dp))
-                Button(
-                    onClick = {
-                        controller.importAllMinecraftProfiles(settings.instanceFolderPath)
-                    },
-                ) {
-                    Text("从路径导入所有实例")
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "支持 .minecraft、包含 .minecraft 的文件夹，或其中的 versions 文件夹；新建实例会安装到此路径，旁边的按钮会导入其中所有版本实例。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
         SettingsCard("数据目录") {
             Text(
                 text = controller.dataRoot.absolutePath,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "游戏目录固定在：${controller.minecraftDirectory.absolutePath}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

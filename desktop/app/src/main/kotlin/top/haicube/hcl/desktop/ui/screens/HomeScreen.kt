@@ -59,6 +59,7 @@ import top.haicube.hcl.desktop.LauncherController
 import top.haicube.hcl.desktop.data.DesktopAccount
 import top.haicube.hcl.desktop.data.DesktopAccountKind
 import top.haicube.hcl.desktop.data.DesktopInstance
+import top.haicube.hcl.desktop.data.LauncherPaths
 import top.haicube.hcl.desktop.game.MinecraftInstallation
 import top.haicube.hcl.desktop.game.MinecraftInstallationScanner
 import top.haicube.hcl.desktop.ui.AccountAvatar
@@ -95,11 +96,8 @@ fun HomeScreen(
     }
 
     val openImport: () -> Unit = {
-        val configured = settings.instanceFolderPath.trim()
-            .takeIf { it.isNotEmpty() }
-            ?.let(::File)
         pickMinecraftFolder(
-            configured?.takeIf { it.isDirectory }
+            LauncherPaths.executableDirectory()
                 ?: MinecraftInstallationScanner.defaultMinecraftDir()?.parentFile,
         )
     }

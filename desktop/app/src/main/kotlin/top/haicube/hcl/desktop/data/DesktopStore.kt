@@ -93,46 +93,18 @@ class DesktopStore(rootOverride: File? = null) {
         return File(instanceRoot, instance.id)
     }
 
-    /**
-     * Minecraft installation root used for newly installed instances. Accepts a
-     * `.minecraft` folder, its parent with a nested `.minecraft`, or the
-     * `versions` folder itself.
-     */
-    fun installationRoot(settings: DesktopSettings): File? {
-        val configured = settings.instanceFolderPath.trim()
-        if (configured.isNotEmpty()) {
-            val selected = File(configured)
-            if (!selected.isDirectory) return null
-            val nested = File(selected, ".minecraft")
-            sequenceOf(selected, nested)
-                .firstOrNull { File(it, "versions").isDirectory }
-                ?.let { return it }
-            if (selected.name.equals("versions", ignoreCase = true)) {
-                return selected.parentFile ?: selected
-            }
-            if (nested.isDirectory) return nested
-            return selected
-        }
-        val appData = System.getenv("APPDATA")?.trim().orEmpty()
-        if (appData.isNotEmpty()) return File(appData, ".minecraft")
-        return null
-    }
+    /** The fixed `.minecraft` beside the visible launcher EXE. */
+    fun installationRoot(): File = LauncherPaths.minecraftDirectory()
 
     /**
-     * Game-data directory used when version isolation is off. The configured
-     * instance folder is the base .minecraft installation, so unisolated
-     * versions share saves, mods, configs and options with it (and each other).
+     * Game-data directory used when version isolation is off. Unisolated
+     * versions share saves, mods, configs and options in the EXE-side `.minecraft`.
      */
-    fun sharedGameDir(settings: DesktopSettings): File {
-        installationRoot(settings)?.let { return it }
-        val appData = System.getenv("APPDATA")?.trim().orEmpty()
-        if (appData.isNotEmpty()) return File(appData, ".minecraft")
-        return File(root, "shared-game")
-    }
+    fun sharedGameDir(): File = installationRoot()
 
     /** Effective game-data directory for [instance], respecting its isolation override. */
     fun gameDataDir(instance: DesktopInstance, settings: DesktopSettings): File =
-        if (instance.effectiveIsolation(settings)) isolatedDataDir(instance) else sharedGameDir(settings)
+        if (instance.effectiveIsolation(settings)) isolatedDataDir(instance) else sharedGameDir()
 
     fun ensureGameDataDir(instance: DesktopInstance, settings: DesktopSettings): File {
         val directory = gameDataDir(instance, settings)

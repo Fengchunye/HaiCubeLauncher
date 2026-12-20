@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import top.haicube.hcl.desktop.data.LauncherPaths
 
 data class MinecraftProfile(
     val versionId: String,
@@ -36,9 +37,7 @@ object MinecraftInstallationScanner {
     }
 
     fun defaultMinecraftDir(): File? {
-        val appData = System.getenv("APPDATA")?.trim().orEmpty()
-        if (appData.isEmpty()) return null
-        return File(appData, ".minecraft").takeIf { it.isDirectory }
+        return LauncherPaths.minecraftDirectory().takeIf { it.isDirectory }
     }
 
     fun detectDefault(): MinecraftInstallation? {
