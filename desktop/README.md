@@ -2,19 +2,21 @@
 
 HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自绘标题栏和左侧固定竖排 dock。Minecraft 安装、加载器安装、Java 运行时管理、账号逻辑和启动内核复用 [`android/engine/core`](../android/engine/core)，桌面层只负责 Windows 进程、原生 DLL、DPAPI 凭据存储和界面。
 
-当前 Windows 版本：`2.2.0`（单文件 EXE，无需安装；Android 版当前为 `2.1.2`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
+当前 Windows 版本：`2.3.0`（单文件 EXE，无需安装；Android 版当前为 `2.1.2`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
 
 > 2.2.0 起 Windows 版改为单文件 EXE 分发，不再提供安装程序。首次运行会把内置运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，之后直接启动。HCL 自身的数据目录仍为 `%APPDATA%\HCL`；游戏目录固定为单文件 EXE 所在目录的 `.minecraft`。
 >
 > 从 2.0.15 起的应用内更新继续使用便携更新包在后台替换引擎文件，不启动安装程序。2.0.14 及更早客户端第一次升级到 2.0.15 使用原有更新渠道，之后使用免安装流程。
+>
+> 2.3.0 起移除系统托盘和隐藏到托盘：关闭主窗口即彻底退出启动器。启动时会自动识别 EXE 同目录 `.minecraft/versions` 中的实例，同时保留手动导入。
 
 ## 功能
 
-- **标题栏与窗口**：无系统标题栏的自绘标题栏，显示 HaiCubeLauncher 品牌和白底圆形社徽，支持拖动和最小化；关闭窗口默认隐藏到系统托盘，也可在设置中选择直接退出启动器。启动器主窗口不提供最大化按钮或双击最大化；Minecraft 游戏窗口的启动状态在版本/全局设置中单独配置；还可以设置游戏启动后启动器保持当前状态、最小化、隐藏到托盘或关闭。主窗口使用 Windows 11 DWM 圆角，首次启动时在工作区居中显示，之后记住上次所在位置并保存到 `desktop/window.json`。
-- **系统托盘**：应用运行时在 Windows 通知区域显示白底圆形社徽图标。单击或双击图标、以及托盘菜单的“显示 HaiCubeLauncher”都会恢复主窗口；右键菜单使用与主界面一致的圆角卡片、强调色和社徽，点击外部或按 Esc 关闭，只有“退出 HaiCubeLauncher”才真正结束进程。
+- **标题栏与窗口**：无系统标题栏的自绘标题栏，显示 HaiCubeLauncher 品牌和白底圆形社徽，支持拖动和最小化；关闭窗口即彻底退出启动器。启动器主窗口不提供最大化按钮或双击最大化；Minecraft 游戏窗口的启动状态在版本/全局设置中单独配置；还可以设置游戏启动后启动器保持当前状态、最小化或关闭启动器（关闭启动器不会结束游戏）。主窗口使用 Windows 11 DWM 圆角，首次启动时在工作区居中显示，之后记住上次所在位置并保存到 `desktop/window.json`。
+- **单实例与自动识别**：再次启动 HCL 时会找到已运行实例的窗口，将其恢复并置于最前，第二个实例随即退出。首页自动识别 EXE 同目录 `.minecraft/versions` 中的版本（每 10 秒扫描一次），已存在的实例不会重复导入；从列表移除的版本不会被自动重新加回，但可以通过“导入实例”重新手动导入。
 - **左侧 dock**：首页、账号、下载、状态、设置五页，底部显示当前账号。
 - **界面动画与兼容性**：主页面、设置分类和实例分类切换使用淡入滑动动画，可在设置 → 启动器 → 外观中关闭“界面切换动画”。游戏正常退出（退出码 0）不再弹出退出码提示；从 FCL 等第三方启动器导入、版本描述缺少客户端下载信息的实例，会优先使用本地已有的合并客户端 jar。 
-- **首页**：账号概览、压缩为单行的实例胶囊列表、新建实例、导入实例、右下角悬浮启动胶囊（复刻 Android 版）和实例设置入口；操作进度显示在右上角，提示显示在底部。实例行在一行内显示名称、Minecraft 版本与加载器，带“当前”标记和齿轮设置按钮；点击实例行只选中当前版本，点击齿轮图标进入实例设置；删除入口已移到实例设置。启动胶囊可点击“启动”运行当前版本，右侧箭头用于切换实例；首次启动会自动安装游戏文件。首页导入会先打开文件夹选择器，读取所选 `.minecraft`、其上级目录或 `versions` 文件夹，解析 `versions/<版本>/<版本>.json` 并识别原版 / Fabric / Forge / NeoForge 和基础 Minecraft 版本；导入对话框支持逐项复选框、全选和清空，可一次导入多个版本。导入实例默认继承全局版本隔离设置：开启隔离时直接使用原有 `versions/<版本>` 文件夹（模组、配置、存档、options.txt 等）作为游戏目录，关闭时使用共享游戏目录；与其他实例统一显示和管理，不再展示“导入”标记。新建实例的版本文件、依赖库和资源安装到 EXE 同目录的 `.minecraft`，隔离数据目录位于该 `.minecraft` 下 `versions/` 中。
+- **首页**：账号概览、压缩为单行的实例胶囊列表、新建实例、导入实例、右下角悬浮启动胶囊（复刻 Android 版）和实例设置入口；操作进度显示在右上角，提示显示在底部。实例行在一行内显示名称、Minecraft 版本与加载器，带“当前”标记和齿轮设置按钮；点击实例行只选中当前版本，点击齿轮图标进入实例设置；删除入口已移到实例设置。启动胶囊可点击“启动”运行当前版本，右侧箭头用于切换实例；首次启动会自动安装游戏文件。首页自动识别 EXE 同目录 `.minecraft/versions` 中的实例，同时保留手动导入：导入会先打开文件夹选择器，读取所选 `.minecraft`、其上级目录或 `versions` 文件夹，解析 `versions/<版本>/<版本>.json` 并识别原版 / Fabric / Forge / NeoForge 和基础 Minecraft 版本；导入对话框支持逐项复选框、全选和清空，可一次导入多个版本。导入和自动识别的实例默认继承全局版本隔离设置：开启隔离时直接使用原有 `versions/<版本>` 文件夹（模组、配置、存档、options.txt 等）作为游戏目录，关闭时使用共享游戏目录；与其他实例统一显示和管理，不再展示“导入”标记。新建实例的版本文件、依赖库和资源安装到 EXE 同目录的 `.minecraft`，隔离数据目录位于该 `.minecraft` 下 `versions/` 中。
 - **实例设置**：顶部分类包括概览、游戏设置、模组、资源包、光影包、存档和高级管理，内容区整页滚动。概览显示核心状态、启动次数、启动/安装按钮以及打开实例/存档文件夹快捷方式；游戏设置可覆盖版本隔离、游戏窗口、游戏 Java（跟随全局或指定运行时）以及版本设置；内容页显示模组、资源包、光影包和存档的真实图标，支持启用/禁用（`.disabled` 后缀）、添加、删除、多选与快捷操作。开启隔离时导入版本使用原 `versions/<版本>`，新建实例使用 `.minecraft` 下 `versions/<数据文件夹>`；关闭时未隔离实例共用 EXE 同目录 `.minecraft` 中的游戏数据目录。高级管理提供“从列表中删除”（仅移除记录、保留文件）与“删除实例文件夹”（删除隔离数据目录与版本核心文件夹，点击前显示警告；共享数据目录不删除）。
 - **账号与皮肤**：添加、切换、删除离线账号；Microsoft 官方设备代码登录（自动复制一次性代码并打开 `https://www.microsoft.com/link`）；登录后自动从 Minecraft 官方档案同步皮肤和手臂模型类型（纤细/经典）。账号头像为无圆角的方形皮肤头像。皮肤管理位于账号页的二级页面，披风列表只在该页面打开时请求：按住模型拖动旋转，可切换史蒂夫/艾利克斯手臂模型、导入 PNG 皮肤、恢复默认皮肤或重新同步官方皮肤；Microsoft 账号的官方皮肤会自动同步手臂模型，导入本地皮肤并确认后会同步到该 Microsoft 账号（128/256 高清皮肤会等比缩小为 64×64/64×32 后上传），也可以在皮肤页手动重新上传本地皮肤。离线账号的本地皮肤仅用于 HCL 内的头像与 3D 预览，不会写入游戏；游戏内正版皮肤以 Microsoft 账号档案为准。Microsoft 访问令牌和刷新令牌使用当前 Windows 用户的 DPAPI 加密保存（`%APPDATA%\HCL\desktop\secrets`），启动前自动校验和续期。Microsoft 账号的皮肤页还会显示已拥有的官方披风，可切换或卸下，并在 3D 预览中显示当前披风。
 - **任务控制**：进行中的游戏启动/安装、更新检查、更新下载与准备、资源下载和本地整合包导入都可在进度卡片或对话框中点 X 取消；更新弹窗的 X 只关闭弹窗，后台下载可在设置页继续查看和取消。
@@ -25,7 +27,7 @@ HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自�
 - **状态**：从 `{serverUrl}/api/status` 读取 HCL 服务器状态、玩家数、版本和延迟；支持添加/删除自定义服务器（地址、显示名称、备注），并直接探测在线、延迟、版本与人数。
 - **内存**：可在设置中选择自动分配或手动设置。自动模式按本机物理内存的约四分之一设置游戏堆上限（四舍五入到 512 MB，限制 1–8 GB）；手动模式使用 1–16 GB 滑块。
 - **更新**：设置页不再提供服务端地址编辑，改为与 Android 同款的应用更新检查：手动检查、每次打开/每天/每周/每月自动检查、每次发现新版本后显示更新弹窗、SHA-256 校验；可开启“自动下载更新包”，检测到新版本后自动准备更新包，更新后首次启动会显示更新成功提示。更新包从更新服务器下载，校验并解压到当前引擎目录旁的暂存目录；点击“重启并更新”后由内置更新助手在应用退出时替换 `app/`、`runtime/` 和引擎启动器并重新启动，失败时会尝试回滚并重启旧版本。单文件版中的引擎位于 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，自动更新会更新该引擎缓存；外层单文件 EXE 如需升级，请从发布页重新下载新版单文件。更新过程使用简洁进度展示，不再标出 1/2/3 步骤。
-- **设置**：按游戏、Java、管理、启动器、关于分类。游戏页提供默认版本隔离、游戏窗口启动状态、游戏内存、F3 自定义信息、IP 协议偏好与进程优先级；Java 页提供自动检测、手动导入和运行时列表；管理页提供下载源、数据目录（同时显示固定的 EXE 同目录 `.minecraft` 路径）和打开数据目录；启动器页提供深色主题/强调色与应用更新；关于页显示版本信息。
+- **设置**：按游戏、Java、管理、启动器、关于分类。游戏页提供默认版本隔离、游戏窗口启动状态、游戏内存、F3 自定义信息、IP 协议偏好与进程优先级及启动游戏后的启动器可见性（保持不变、最小化、关闭启动器）；Java 页提供自动检测、手动导入和运行时列表；管理页提供下载源、数据目录（同时显示固定的 EXE 同目录 `.minecraft` 路径）和打开数据目录；启动器页提供深色主题/强调色与应用更新；关于页显示版本信息。
 
 ## 当前范围与限制
 
@@ -71,7 +73,7 @@ $env:HCL_DESKTOP_HOME = "D:\HCL-Desktop-Data"
 产物位于 `app/build/compose/binaries/main/app/HaiCubeLauncher/`。自动更新仍使用该目录生成的便携 ZIP（顶层目录保持 `HaiCubeLauncher/`），作为服务器的内部更新包：
 
 ```powershell
-Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -DestinationPath .\app\build\compose\binaries\main\app\HaiCubeLauncher-2.2.0-windows-x64-portable.zip -Force
+Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -DestinationPath .\app\build\compose\binaries\main\app\HaiCubeLauncher-2.3.0-windows-x64-portable.zip -Force
 ```
 
 生成单文件 EXE：
@@ -79,8 +81,8 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 ```powershell
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.2.0 `
-  -OutputExe .\dist\HaiCubeLauncher-2.2.0-windows-x64.exe
+  -Version 2.3.0 `
+  -OutputExe .\dist\HaiCubeLauncher-2.3.0-windows-x64.exe
 ```
 
 构建脚本使用 Windows 的 .NET Framework 4.x C# 编译器和 `desktop/single-exe/Program.cs`，把 app image 压缩后嵌入单个 EXE。引导器首次运行会解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，并把外层 EXE 所在目录通过 `HCL_DESKTOP_EXE_DIR` 传给 Java 程序，确保 `.minecraft` 固定在外层 EXE 旁边。
@@ -94,6 +96,7 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 ```
 desktop/accounts.json / settings.json / instances.json   桌面端记录
 desktop/window.json                              上次关闭/移动时的窗口位置（Dp）
+desktop/single-instance.lock / .pid              单实例文件锁与当前实例 PID
 <EXE 所在目录>/.minecraft/                         固定的 Minecraft 根目录：新建实例的版本文件、依赖库与资源
 <EXE 所在目录>/.minecraft/versions/<版本>/        导入版本的文件及其开启隔离时的游戏数据
 <EXE 所在目录>/.minecraft/versions/<数据文件夹>/  新建实例开启隔离时的游戏数据（数据文件夹名由实例名派生）
@@ -109,7 +112,7 @@ desktop/capes/                                  官方披风纹理缓存
 
 单文件 EXE 的运行环境不在 `.minecraft` 中：引导器首次运行会把内置 app image 解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>\`，之后复用该缓存。引导器通过 `HCL_DESKTOP_EXE_DIR` 告诉 Java 程序外层 EXE 的位置，因此游戏目录仍是外层 EXE 旁的 `.minecraft`。
 
-实例设置的“从列表中删除”会移除 HCL 记录但保留文件；“删除实例文件夹”会删除该实例的隔离数据目录和版本核心文件夹，共享数据与外部 `.minecraft` 不会被删除。
+实例设置的“从列表中删除”会移除 HCL 记录但保留文件；对位于 EXE 同目录 `.minecraft` 的版本，还会把版本文件夹名记录到 `settings.json` 的 `ignoredAutoImportVersions`，避免自动识别立即把它加回来；“删除实例文件夹”会删除该实例的隔离数据目录和版本核心文件夹，共享数据与外部 `.minecraft` 不会被删除。手动“导入实例”可以重新导入被忽略的版本。
 
 ## 验证记录
 
@@ -137,3 +140,4 @@ desktop/capes/                                  官方披风纹理缓存
 - 2.1.1 构建验证：`npm test` 22/22；桌面 `:app:packageExe` / `:app:createDistributable` 与 Android `:app:assembleRelease` 通过；Windows 2.1.1 EXE / 便携 ZIP、Android 2.1.1（versionCode 53）release APK 构建通过，APK 版本/签名与 Windows 产品版本已核对。3D 披风模型通过离线多角度渲染对照验证。侧栏置顶、Java 选择、关闭/启动后行为、真实内容图标和紧凑输入框仅完成编译与逻辑验证，尚未在真实窗口中逐项点击验收。
 - 2.1.2 构建验证：`npm test` 22/22；`android/engine/core` 新增回归测试（`gradlew :core:test`）通过，验证缺少 client 下载信息的版本描述会使用本地合并客户端 jar、缺失 jar 时仍报错；桌面 `:app:packageExe` / `:app:createDistributable`（JDK 25）与 Android `:app:assembleRelease` 通过；Windows 2.1.2 EXE / 便携 ZIP 与 Android 2.1.2（versionCode 54）APK 构建通过，版本和签名已核对。动画开关与 FCL 实例的真实窗口启动仍需实际验收；2.1.1 中同一实例的启动错误已定位为版本描述缺少 `downloads.client`。
 - 2.2.0 构建验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过，`:app:tasks --all` 中不再有 `packageExe` / `packageReleaseExe`；单文件 EXE 2.2.0（118,987,264 bytes）构建通过，产品版本为 2.2.0；在独立引擎根目录运行 `--extract-only` 成功解压 app image，用桩引擎验证引导器传递外层目录与引擎工作目录，并用 Java 探针验证 `HCL_DESKTOP_EXE_DIR` 与 Compose resources 回退都解析到对应 `.minecraft`；内部更新 ZIP 构建通过。设置页布局变化、真实窗口启动和游戏启动尚未做界面验收。
+- 2.3.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 EXE 2.3.0（118,967,808 bytes，SHA-256 `1acc6ee97aba21c00343ca8be416d094c8be968157608e7ea0c06c2fd3a9b9a0`）构建通过。在独立 `HCL_DESKTOP_HOME` / `HCL_DESKTOP_EXE_DIR` 环境中启动单文件 EXE：自动导入 `.minecraft/versions` 的两个测试版本，运行期间新增的第三个版本在下一轮扫描（10 秒内）被识别，重启后不重复；从列表移除并写入 `ignoredAutoImportVersions` 的版本不会被自动重新导入；旧设置 `launcherVisibility = hide` 迁移为 `minimize`。单实例验证：最小化已有窗口后再次启动，第二个包装器和引擎进程均退出、已有窗口恢复且成为前台窗口，PID 文件保持不变；关闭测试窗口后引擎及其 jpackage 父进程全部退出。单文件引导器改为原生 `CreateProcessW` 启动子进程，避免 .NET Framework 在环境同时包含 `NO_PROXY`/`no_proxy` 时 `ProcessStartInfo.EnvironmentVariables` 抛异常。未实际点击手动导入 UI，也未启动游戏。

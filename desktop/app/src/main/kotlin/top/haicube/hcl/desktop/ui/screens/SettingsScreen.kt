@@ -56,8 +56,6 @@ import kotlin.math.roundToInt
 import top.haicube.hcl.desktop.DesktopBuildInfo
 import top.haicube.hcl.desktop.LauncherController
 import top.haicube.hcl.desktop.data.GameWindowMode
-import top.haicube.hcl.desktop.data.CLOSE_ACTION_EXIT
-import top.haicube.hcl.desktop.data.CLOSE_ACTION_TRAY
 import top.haicube.hcl.desktop.data.IP_PREFERENCE_IPV4
 import top.haicube.hcl.desktop.data.IP_PREFERENCE_IPV6
 import top.haicube.hcl.desktop.data.IP_PREFERENCE_SYSTEM
@@ -66,7 +64,6 @@ import top.haicube.hcl.desktop.data.MEMORY_MIN_MB
 import top.haicube.hcl.desktop.data.MEMORY_MODE_AUTO
 import top.haicube.hcl.desktop.data.MEMORY_MODE_MANUAL
 import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_EXIT
-import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_HIDE
 import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_KEEP
 import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_MINIMIZE
 import top.haicube.hcl.desktop.data.PROCESS_PRIORITY_ABOVE_NORMAL
@@ -245,7 +242,7 @@ private fun GameSettingsPage(
         Spacer(Modifier.height(12.dp))
         SettingsCard("启动器可见性（游戏启动后）") {
             Text(
-                "参照 PCL：游戏启动后让启动器保持当前状态、最小化、隐藏到托盘或直接关闭。选择最小化或隐藏时，游戏退出后会重新显示启动器；关闭启动器不会结束游戏。",
+                "游戏启动后让启动器保持当前状态、最小化或直接关闭。选择最小化时，游戏退出后会重新显示启动器；关闭启动器不会结束游戏。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -257,7 +254,6 @@ private fun GameSettingsPage(
                 listOf(
                     LAUNCHER_VISIBILITY_KEEP to "保持不变",
                     LAUNCHER_VISIBILITY_MINIMIZE to "最小化",
-                    LAUNCHER_VISIBILITY_HIDE to "隐藏到托盘",
                     LAUNCHER_VISIBILITY_EXIT to "关闭启动器",
                 ).forEach { (value, label) ->
                     ChoiceChip(
@@ -790,29 +786,6 @@ private fun LauncherSettingsPage(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        SettingsCard("关闭窗口时") {
-            Text(
-                "选择点击启动器关闭按钮时的行为。隐藏到托盘后可从托盘图标重新打开或退出。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    CLOSE_ACTION_TRAY to "隐藏到托盘",
-                    CLOSE_ACTION_EXIT to "退出启动器",
-                ).forEach { (value, label) ->
-                    ChoiceChip(
-                        label = label,
-                        selected = settings.closeWindowAction == value,
-                        onClick = {
-                            controller.updateSettings { it.copy(closeWindowAction = value) }
-                        },
-                    )
                 }
             }
         }

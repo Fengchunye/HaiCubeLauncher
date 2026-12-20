@@ -69,7 +69,6 @@ import top.haicube.hcl.desktop.DesktopOperationState
 import top.haicube.hcl.desktop.LauncherController
 import top.haicube.hcl.desktop.data.DesktopAccount
 import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_EXIT
-import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_HIDE
 import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_MINIMIZE
 import top.haicube.hcl.desktop.ui.screens.AccountsScreen
 import top.haicube.hcl.desktop.ui.screens.DownloadsScreen
@@ -91,8 +90,6 @@ fun FrameWindowScope.HclDesktopApp(
     controller: LauncherController,
     windowState: WindowState,
     onClose: () -> Unit,
-    onHideLauncher: () -> Unit,
-    onShowLauncher: () -> Unit,
     onExitLauncher: () -> Unit,
 ) {
     var page by remember { mutableStateOf(DesktopPage.HOME) }
@@ -116,7 +113,6 @@ fun FrameWindowScope.HclDesktopApp(
             appliedLauncherVisibility = behavior
             when (behavior) {
                 LAUNCHER_VISIBILITY_MINIMIZE -> windowState.isMinimized = true
-                LAUNCHER_VISIBILITY_HIDE -> onHideLauncher()
                 LAUNCHER_VISIBILITY_EXIT -> onExitLauncher()
             }
         }
@@ -126,14 +122,6 @@ fun FrameWindowScope.HclDesktopApp(
             when (appliedLauncherVisibility) {
                 LAUNCHER_VISIBILITY_MINIMIZE -> {
                     windowState.isMinimized = false
-                    runCatching {
-                        window.toFront()
-                        window.requestFocus()
-                    }
-                }
-                LAUNCHER_VISIBILITY_HIDE -> {
-                    windowState.isMinimized = false
-                    onShowLauncher()
                     runCatching {
                         window.toFront()
                         window.requestFocus()

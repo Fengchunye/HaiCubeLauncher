@@ -98,8 +98,8 @@ data class DesktopSettings(
     val ipPreference: String = IP_PREFERENCE_SYSTEM,
     /** Windows process priority applied to a newly launched game process. */
     val processPriority: String = PROCESS_PRIORITY_NORMAL,
-    /** What the title-bar close button does. */
-    val closeWindowAction: String = CLOSE_ACTION_TRAY,
+    /** Version folders removed from the list that automatic discovery should skip. */
+    val ignoredAutoImportVersions: List<String> = emptyList(),
     /** What the launcher does after a game process starts. */
     val launcherVisibility: String = LAUNCHER_VISIBILITY_KEEP,
 )
@@ -138,12 +138,8 @@ const val PROCESS_PRIORITY_NORMAL = "normal"
 const val PROCESS_PRIORITY_ABOVE_NORMAL = "above_normal"
 const val PROCESS_PRIORITY_HIGH = "high"
 
-const val CLOSE_ACTION_TRAY = "tray"
-const val CLOSE_ACTION_EXIT = "exit"
-
 const val LAUNCHER_VISIBILITY_KEEP = "keep"
 const val LAUNCHER_VISIBILITY_MINIMIZE = "minimize"
-const val LAUNCHER_VISIBILITY_HIDE = "hide"
 const val LAUNCHER_VISIBILITY_EXIT = "exit"
 
 const val UPDATE_CHECK_LAUNCH = "launch"

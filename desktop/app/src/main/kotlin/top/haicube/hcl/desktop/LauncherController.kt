@@ -63,6 +63,7 @@ import top.haicube.hcl.desktop.data.DesktopStore
 import top.haicube.hcl.desktop.data.DesktopVault
 import top.haicube.hcl.desktop.data.DesktopWindowsRelease
 import top.haicube.hcl.desktop.data.GameWindowMode
+import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_MINIMIZE
 import top.haicube.hcl.desktop.data.MEMORY_MAX_MB
 import top.haicube.hcl.desktop.data.MEMORY_MIN_MB
 import top.haicube.hcl.desktop.data.MEMORY_MODE_AUTO
@@ -158,8 +159,8 @@ data class DesktopCapeState(
 }
 
 object DesktopBuildInfo {
-    const val VERSION = "2.2.0"
-    const val VERSION_CODE = 55
+    const val VERSION = "2.3.0"
+    const val VERSION_CODE = 56
     const val MICROSOFT_CLIENT_ID = "b9255dfc-01d9-45a9-8f57-d6d37d9aa58e"
     const val DEFAULT_SERVER_URL = "https://hcl.fengchunye.top"
 
@@ -197,6 +198,7 @@ class LauncherController(
     private var updateCheckSuppressedUntil = 0L
     private val modpackReader = DesktopModpackArchiveReader()
     private var modpackJob: Job? = null
+    private var autoImportJob: Job? = null
     private var pendingModpack: PendingDesktopModpack? = null
     private var modpackPromptId = 0L
 
@@ -236,11 +238,15 @@ class LauncherController(
         if (previousVersionCode != DesktopBuildInfo.VERSION_CODE) {
             updateSettings { it.copy(lastLaunchedVersionCode = DesktopBuildInfo.VERSION_CODE) }
         }
+        if (settings.value.launcherVisibility == LEGACY_LAUNCHER_VISIBILITY_HIDE) {
+            updateSettings { it.copy(launcherVisibility = LAUNCHER_VISIBILITY_MINIMIZE) }
+        }
         normalizeSelections()
         accounts.value
             .filter { it.kind == DesktopAccountKind.MICROSOFT && it.autoSkin }
             .forEach { account -> startMicrosoftSkinSync(account, null) }
         startUpdateScheduler()
+        startMinecraftAutoImport()
     }
 
     fun activeAccount(): DesktopAccount? =
@@ -1771,43 +1777,73 @@ class LauncherController(
         return value
     }
 
-    fun importAllMinecraftProfiles(path: String): Int {
-        val raw = path.trim()
-        if (raw.isEmpty()) {
-            notify("请先设置实例文件夹路径")
-            return 0
+    private fun startMinecraftAutoImport() {
+        if (autoImportJob?.isActive == true) return
+        autoImportJob = scope.launch {
+            while (isActive) {
+                try {
+                    autoImportMinecraftInstances()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // A temporary filesystem error must not disable automatic
+                    // discovery for the rest of this session.
+                }
+                delay(AUTO_IMPORT_INTERVAL_MS)
+            }
         }
-        val installation = MinecraftInstallationScanner.detect(File(raw))
-        if (installation == null) {
-            notify("该路径下没有可导入的 Minecraft 实例")
-            return 0
+    }
+
+    private suspend fun autoImportMinecraftInstances() {
+        if (
+            operation.value?.running == true ||
+            launchJob?.isActive == true ||
+            modpackProgress.value != null ||
+            modpackJob?.isActive == true
+        ) return
+        val installation = withContext(Dispatchers.IO) {
+            MinecraftInstallationScanner.detect(store.installationRoot())
+        } ?: return
+        val profileIds = installation.profiles.mapTo(HashSet()) { it.versionId }
+        val ignored = settings.value.ignoredAutoImportVersions
+        val pruned = ignored.filter { it in profileIds }
+        if (pruned != ignored) {
+            updateSettings { it.copy(ignoredAutoImportVersions = pruned) }
         }
-        return importMinecraftProfiles(installation, installation.profiles)
+        val added = importMinecraftProfiles(
+            installation,
+            installation.profiles,
+            notifyResult = false,
+            automatic = true,
+        )
+        if (added > 0) notify("已自动识别 $added 个 Minecraft 实例")
     }
 
     fun importMinecraftProfiles(
         installation: MinecraftInstallation,
         profiles: List<MinecraftProfile>,
+        notifyResult: Boolean = true,
+        automatic: Boolean = false,
     ): Int {
         if (profiles.isEmpty()) {
-            notify("请选择要导入的实例")
+            if (notifyResult) notify("请选择要导入的实例")
             return 0
         }
-        val source = runCatching { installation.gameDir.canonicalPath }
-            .getOrDefault(installation.gameDir.absolutePath)
+        val source = canonicalInstancePath(installation.gameDir)
+        val settingsNow = settings.value
+        val ignored = if (automatic) settingsNow.ignoredAutoImportVersions.toSet() else emptySet()
         val existingIds = instances.value
-            .filter { it.launchVersionId.isNotBlank() }
-            .filter { existing ->
-                runCatching { File(existing.gameDir).canonicalPath }
-                    .getOrDefault(existing.gameDir)
-                    .equals(source, ignoreCase = true)
-            }
-            .mapTo(HashSet()) { it.launchVersionId }
+            .filter { it.gameDir.isNotBlank() }
+            .filter { canonicalInstancePath(File(it.gameDir)).equals(source, ignoreCase = true) }
+            .flatMap { listOf(it.launchVersionId, it.dataFolder) }
+            .filter { it.isNotBlank() }
+            .toSet()
         val requested = profiles.distinctBy { it.versionId }
         val fresh = requested
             .filterNot { it.versionId in existingIds }
+            .filterNot { it.versionId in ignored }
         if (fresh.isEmpty()) {
-            notify("所选版本已经在实例列表中")
+            if (notifyResult) notify("所选版本已经在实例列表中")
             return 0
         }
         val now = System.currentTimeMillis()
@@ -1829,18 +1865,56 @@ class LauncherController(
         val next = instances.value + created
         instances.value = next
         store.saveInstances(next)
-        updateSettings { it.copy(selectedInstanceId = created.last().id) }
-        val skipped = requested.size - created.size
-        notify(
-            when {
-                skipped > 0 -> "已导入 ${created.size} 个实例，跳过 $skipped 个已在列表中的版本"
-                else -> "已导入 ${created.size} 个实例"
-            },
-        )
+        val selected = if (automatic) {
+            settingsNow.selectedInstanceId.takeIf { id -> next.any { it.id == id } }
+                ?: created.first().id
+        } else {
+            created.last().id
+        }
+        val importedIds = requested.mapTo(HashSet()) { it.versionId }
+        val ignoredNext = if (canonicalInstancePath(store.installationRoot()).equals(source, ignoreCase = true)) {
+            settingsNow.ignoredAutoImportVersions.filterNot { it in importedIds }
+        } else {
+            settingsNow.ignoredAutoImportVersions
+        }
+        if (selected != settingsNow.selectedInstanceId || ignoredNext != settingsNow.ignoredAutoImportVersions) {
+            updateSettings {
+                it.copy(
+                    selectedInstanceId = selected,
+                    ignoredAutoImportVersions = ignoredNext,
+                )
+            }
+        }
+        if (notifyResult) {
+            val skipped = requested.size - created.size
+            notify(
+                when {
+                    skipped > 0 -> "已导入 ${created.size} 个实例，跳过 $skipped 个已在列表中的版本"
+                    else -> "已导入 ${created.size} 个实例"
+                },
+            )
+        }
         return created.size
     }
 
+    private fun canonicalInstancePath(file: File): String =
+        runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+
+    private fun rememberIgnoredAutoImport(instance: DesktopInstance) {
+        if (instance.gameDir.isBlank()) return
+        if (!canonicalInstancePath(File(instance.gameDir))
+                .equals(canonicalInstancePath(store.installationRoot()), ignoreCase = true)
+        ) return
+        val versionId = instance.launchVersionId.takeIf { it.isNotBlank() }
+            ?: instance.dataFolder.takeIf { it.isNotBlank() }
+            ?: return
+        if (versionId in settings.value.ignoredAutoImportVersions) return
+        updateSettings { it.copy(ignoredAutoImportVersions = it.ignoredAutoImportVersions + versionId) }
+    }
+
     fun deleteInstance(id: String) {
+        val existing = instances.value.firstOrNull { it.id == id }
+        if (existing != null) rememberIgnoredAutoImport(existing)
         val target = removeInstanceRecord(id) ?: return
         notify("已从列表移除实例：${target.name}")
     }
@@ -2133,6 +2207,8 @@ class LauncherController(
     private fun msExpiresKey(accountId: String) = "$accountId:ms-expires"
 
     private companion object {
+        const val LEGACY_LAUNCHER_VISIBILITY_HIDE = "hide"
+        const val AUTO_IMPORT_INTERVAL_MS = 10_000L
         const val REFRESH_MARGIN_MS = 60 * 60 * 1000L
         const val SKIN_MAX_BYTES = 4 * 1024 * 1024
         val ILLEGAL_NAME_CHARS = Regex("[\\u0000-\\u001f\\u007f<>/\\\\:]")

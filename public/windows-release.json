@@ -1,20 +1,21 @@
 {
   "available": true,
-  "versionCode": 55,
-  "versionName": "2.2.0",
-  "title": "HaiCubeLauncher 2.2.0",
-  "exeUrl": "/downloads/HaiCubeLauncher-2.2.0-windows-x64.exe",
-  "sha256": "1ceef1f93d3f91cbc74b41d44217ebfcddce612ef50091d7f152c4ab7038d244",
-  "size": 118987264,
-  "publishedAt": "2026-12-20T15:59:13.053Z",
+  "versionCode": 56,
+  "versionName": "2.3.0",
+  "title": "HaiCubeLauncher 2.3.0",
+  "exeUrl": "/downloads/HaiCubeLauncher-2.3.0-windows-x64.exe",
+  "sha256": "1acc6ee97aba21c00343ca8be416d094c8be968157608e7ea0c06c2fd3a9b9a0",
+  "size": 118967808,
+  "publishedAt": "2026-12-20T18:35:57.260Z",
   "minVersionCode": null,
   "notes": [
-    "改为 PCL 风格单文件 EXE：去掉安装程序，下载后直接运行，无需安装。请把 EXE 放到你希望作为游戏目录的位置。",
-    "首次运行会把内部运行环境解压到 %LOCALAPPDATA%\\HaiCubeLauncher\\engine\\2.2.0，之后直接启动。",
-    "游戏目录固定为 EXE 所在目录的 .minecraft：设置里移除了“实例安装路径”和“从路径导入所有实例”；新建实例、导入目标与未隔离实例的共享目录都使用这里。已有实例保留原路径。"
+    "新增自动识别 EXE 同目录 .minecraft/versions 中的实例，同时保留首页手动导入；从列表移除的版本不会被自动加回，可再次手动导入。",
+    "移除系统托盘与隐藏到托盘功能：关闭主窗口即彻底退出启动器；游戏启动后的启动器可见性只保留保持不变、最小化和关闭启动器。",
+    "新增重复运行检测：再次启动 HCL 会把已有窗口恢复并置于最前，第二个实例立即退出。",
+    "修复单文件启动器在环境同时包含 NO_PROXY 和 no_proxy 时可能无法启动的问题。"
   ],
-  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.2.0/HaiCubeLauncher-2.2.0-windows-x64.exe",
-  "portableUrl": "/downloads/HaiCubeLauncher-2.2.0-windows-x64-portable.zip",
-  "portableSha256": "2205fb1dbce08f83d6527d2410981006e2a71c1a156503af0e30448f1df223fe",
-  "portableSize": 118860987
+  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.3.0/HaiCubeLauncher-2.3.0-windows-x64.exe",
+  "portableUrl": "/downloads/HaiCubeLauncher-2.3.0-windows-x64-portable.zip",
+  "portableSha256": "10dd922396c4f9a6a27cd558caedd6b34372e99c98e4f2d71a0a8a9a99aee010",
+  "portableSize": 118840427
 }
