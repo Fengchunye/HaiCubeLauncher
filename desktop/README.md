@@ -11,12 +11,15 @@ HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自�
 > 2.3.0 起移除系统托盘和隐藏到托盘：关闭主窗口即彻底退出启动器。启动时会自动识别 EXE 同目录 `.minecraft/versions` 中的实例，同时保留手动导入。
 >
 > 2.4.0 起，首页实例可收藏置顶；实例设置的模组、资源包、光影包、存档分类支持打开对应文件夹，并可通过按钮或 Ctrl+V 粘贴剪贴板文件或文件夹。
+>
+> 2.4.0 同时修复多实例并行启动：每次启动使用独立的本地库临时目录，并按实例区分游戏日志，避免第二个实例覆盖第一个实例的 natives 而出现“创建库失败”。
 
 ## 功能
 
 - **标题栏与窗口**：无系统标题栏的自绘标题栏，显示 HaiCubeLauncher 品牌和白底圆形社徽，支持拖动和最小化；关闭窗口即彻底退出启动器。启动器主窗口不提供最大化按钮或双击最大化；Minecraft 游戏窗口的启动状态在版本/全局设置中单独配置；还可以设置游戏启动后启动器保持当前状态、最小化或关闭启动器（关闭启动器不会结束游戏）。主窗口使用 Windows 11 DWM 圆角，首次启动时在工作区居中显示，之后记住上次所在位置并保存到 `desktop/window.json`。
 - **单实例与自动识别**：再次启动 HCL 时会找到已运行实例的窗口，将其恢复并置于最前，第二个实例随即退出。首页自动识别 EXE 同目录 `.minecraft/versions` 中的版本（每 10 秒扫描一次），已存在的实例不会重复导入；从列表移除的版本不会被自动重新加回，但可以通过“导入实例”重新手动导入。
 - **收藏置顶**：首页每个实例行在齿轮设置按钮旁有爱心收藏按钮；点击后变为实心红心并置顶显示，再次点击取消收藏并恢复原排序。收藏状态保存在实例记录的 `favorite` 字段中，重启后保留；首页启动胶囊的版本下拉列表也按收藏优先排序。
+- **多实例并行**：支持同时运行多个实例。每次启动会创建独立的 `runtimes/natives-<uuid>` 本地库临时目录，并把版本参数中的 `natives_directory` 以及 JNA、LWJGL、Netty 的临时目录绑定到该目录；游戏退出后自动删除。HCL 游戏日志按实例写入 `logs/hcl-game-<实例ID>.log`，不再共用 `hcl-game.log`。
 - **左侧 dock**：首页、账号、下载、状态、设置五页，底部显示当前账号。
 - **界面动画与兼容性**：主页面、设置分类和实例分类切换使用淡入滑动动画，可在设置 → 启动器 → 外观中关闭“界面切换动画”。游戏正常退出（退出码 0）不再弹出退出码提示；从 FCL 等第三方启动器导入、版本描述缺少客户端下载信息的实例，会优先使用本地已有的合并客户端 jar。 
 - **首页**：账号概览、压缩为单行的实例胶囊列表、新建实例、导入实例、右下角悬浮启动胶囊（复刻 Android 版）和实例设置入口；操作进度显示在右上角，提示显示在底部。实例行在一行内显示名称、Minecraft 版本与加载器，带“当前”标记、爱心收藏按钮和齿轮设置按钮；点击实例行只选中当前版本，点击齿轮图标进入实例设置，点击爱心可在不改当前选择的情况下收藏或取消收藏；收藏的实例置顶，删除入口已移到实例设置。启动胶囊可点击“启动”运行当前版本，右侧箭头用于切换实例；首次启动会自动安装游戏文件。首页自动识别 EXE 同目录 `.minecraft/versions` 中的实例，同时保留手动导入：导入会先打开文件夹选择器，读取所选 `.minecraft`、其上级目录或 `versions` 文件夹，解析 `versions/<版本>/<版本>.json` 并识别原版 / Fabric / Forge / NeoForge 和基础 Minecraft 版本；导入对话框支持逐项复选框、全选和清空，可一次导入多个版本。导入和自动识别的实例默认继承全局版本隔离设置：开启隔离时直接使用原有 `versions/<版本>` 文件夹（模组、配置、存档、options.txt 等）作为游戏目录，关闭时使用共享游戏目录；与其他实例统一显示和管理，不再展示“导入”标记。新建实例的版本文件、依赖库和资源安装到 EXE 同目录的 `.minecraft`，隔离数据目录位于该 `.minecraft` 下 `versions/` 中。
@@ -100,6 +103,8 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 desktop/accounts.json / settings.json / instances.json   桌面端记录
 desktop/window.json                              上次关闭/移动时的窗口位置（Dp）
 desktop/single-instance.lock / .pid              单实例文件锁与当前实例 PID
+<EXE 所在目录>/.minecraft/logs/hcl-game-<实例ID>.log  按实例区分的 HCL 游戏日志
+<EXE 所在目录>/.minecraft/runtimes/natives-<uuid>/   每次启动独立的本地库临时目录（退出后清理）
 <EXE 所在目录>/.minecraft/                         固定的 Minecraft 根目录：新建实例的版本文件、依赖库与资源
 <EXE 所在目录>/.minecraft/versions/<版本>/        导入版本的文件及其开启隔离时的游戏数据
 <EXE 所在目录>/.minecraft/versions/<数据文件夹>/  新建实例开启隔离时的游戏数据（数据文件夹名由实例名派生）
@@ -144,4 +149,4 @@ desktop/capes/                                  官方披风纹理缓存
 - 2.1.2 构建验证：`npm test` 22/22；`android/engine/core` 新增回归测试（`gradlew :core:test`）通过，验证缺少 client 下载信息的版本描述会使用本地合并客户端 jar、缺失 jar 时仍报错；桌面 `:app:packageExe` / `:app:createDistributable`（JDK 25）与 Android `:app:assembleRelease` 通过；Windows 2.1.2 EXE / 便携 ZIP 与 Android 2.1.2（versionCode 54）APK 构建通过，版本和签名已核对。动画开关与 FCL 实例的真实窗口启动仍需实际验收；2.1.1 中同一实例的启动错误已定位为版本描述缺少 `downloads.client`。
 - 2.2.0 构建验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过，`:app:tasks --all` 中不再有 `packageExe` / `packageReleaseExe`；单文件 EXE 2.2.0（118,987,264 bytes）构建通过，产品版本为 2.2.0；在独立引擎根目录运行 `--extract-only` 成功解压 app image，用桩引擎验证引导器传递外层目录与引擎工作目录，并用 Java 探针验证 `HCL_DESKTOP_EXE_DIR` 与 Compose resources 回退都解析到对应 `.minecraft`；内部更新 ZIP 构建通过。设置页布局变化、真实窗口启动和游戏启动尚未做界面验收。
 - 2.3.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 EXE 2.3.0（118,967,808 bytes，SHA-256 `1acc6ee97aba21c00343ca8be416d094c8be968157608e7ea0c06c2fd3a9b9a0`）构建通过。在独立 `HCL_DESKTOP_HOME` / `HCL_DESKTOP_EXE_DIR` 环境中启动单文件 EXE：自动导入 `.minecraft/versions` 的两个测试版本，运行期间新增的第三个版本在下一轮扫描（10 秒内）被识别，重启后不重复；从列表移除并写入 `ignoredAutoImportVersions` 的版本不会被自动重新导入；旧设置 `launcherVisibility = hide` 迁移为 `minimize`。单实例验证：最小化已有窗口后再次启动，第二个包装器和引擎进程均退出、已有窗口恢复且成为前台窗口，PID 文件保持不变；关闭测试窗口后引擎及其 jpackage 父进程全部退出。单文件引导器改为原生 `CreateProcessW` 启动子进程，避免 .NET Framework 在环境同时包含 `NO_PROXY`/`no_proxy` 时 `ProcessStartInfo.EnvironmentVariables` 抛异常。未实际点击手动导入 UI，也未启动游戏。
-- 2.4.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 EXE 2.4.0（118,992,384 bytes，SHA-256 `36a04acce530379632c255894d21bfdcbf1eac8f5ff90d07ef733841ade92642`）构建并启动通过。在独立 `HCL_DESKTOP_HOME` / `HCL_DESKTOP_EXE_DIR` 中运行 app image：点击首页第二行爱心后 1.20.6 置顶并显示实心红心，`favorite=true` 持久化且重启后仍置顶，当前选择不被爱心按钮改动；取消收藏后恢复原排序。点击“打开模组文件夹”打开 Explorer 到对应 `versions/1.20.6/mods`。模组、资源包、光影包、存档四分类均显示“打开…文件夹”和“粘贴剪贴板文件”按钮；用资源管理器文件清单验证模组 `.jar` 按钮粘贴及 Ctrl+V、光影 `.zip` 切到分类后直接 Ctrl+V、资源包文件夹粘贴、存档文件夹递归复制；再次粘贴同名存档文件夹被跳过并提示，目标文件未改动。单文件 EXE 在独立引擎根目录解压 2.4.0 并显示窗口，关闭后进程退出。未启动游戏。
+- 2.4.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 EXE 2.4.0（118,993,920 bytes，SHA-256 `505334179b28d993a3e5b3adfc9ebe79a4bdd1e2c7485d21f58caf0da8683a8c`）构建并启动通过。在独立 `HCL_DESKTOP_HOME` / `HCL_DESKTOP_EXE_DIR` 中运行 app image：点击首页第二行爱心后 1.20.6 置顶并显示实心红心，`favorite=true` 持久化且重启后仍置顶，当前选择不被爱心按钮改动；取消收藏后恢复原排序。点击“打开模组文件夹”打开 Explorer 到对应 `versions/1.20.6/mods`。模组、资源包、光影包、存档四分类均显示“打开…文件夹”和“粘贴剪贴板文件”按钮；用资源管理器文件清单验证模组 `.jar` 按钮粘贴及 Ctrl+V、光影 `.zip` 切到分类后直接 Ctrl+V、资源包文件夹粘贴、存档文件夹递归复制；再次粘贴同名存档文件夹被跳过并提示，目标文件未改动。单文件 EXE 在独立引擎根目录解压 2.4.0 并显示窗口，关闭后进程退出。另用 Java 探针分别以两个不同的 natives 目录构造 LaunchSpec，验证 JNA、LWJGL、Netty 的临时目录参数各自绑定到对应目录且不回落到共享 runtimes；不传入目录时仍保留旧默认。未实际同时启动两个 Minecraft 游戏进程，未启动游戏。

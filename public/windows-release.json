@@ -4,17 +4,18 @@
   "versionName": "2.4.0",
   "title": "HaiCubeLauncher 2.4.0",
   "exeUrl": "/downloads/HaiCubeLauncher-2.4.0-windows-x64.exe",
-  "sha256": "36a04acce530379632c255894d21bfdcbf1eac8f5ff90d07ef733841ade92642",
-  "size": 118992384,
-  "publishedAt": "2026-12-21T07:46:46.422Z",
+  "sha256": "505334179b28d993a3e5b3adfc9ebe79a4bdd1e2c7485d21f58caf0da8683a8c",
+  "size": 118993920,
+  "publishedAt": "2026-12-21T09:20:01.780Z",
   "minVersionCode": null,
   "notes": [
     "首页新增爱心收藏按钮（位于设置按钮旁）：收藏的实例置顶显示，重启后仍保持收藏状态；再次点击可取消收藏。",
     "实例设置的模组、资源包、光影包、存档分类新增“打开对应文件夹”和“粘贴剪贴板文件”按钮，并支持 Ctrl+V 快捷键。",
-    "可直接粘贴资源管理器复制的文件或文件夹：资源包和光影包支持文件夹，存档支持世界存档文件夹；同名文件会替换，同名文件夹会跳过并提示。"
+    "可直接粘贴资源管理器复制的文件或文件夹：资源包和光影包支持文件夹，存档支持世界存档文件夹；同名文件会替换，同名文件夹会跳过并提示。",
+    "修复同时运行多个实例时会显示“创建库失败”的问题：每次启动使用独立的本地库临时目录，并按实例区分游戏日志。"
   ],
   "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.4.0/HaiCubeLauncher-2.4.0-windows-x64.exe",
   "portableUrl": "/downloads/HaiCubeLauncher-2.4.0-windows-x64-portable.zip",
-  "portableSha256": "1ef8bd1f549c939f46862be0887948b5fca39c72914ee2d21302e2f8df541747",
-  "portableSize": 118864665
+  "portableSha256": "31cbf96fd9875385729bde1612d3d0ebfe3ceb1d123c822e887c18013bd3f7c8",
+  "portableSize": 118866542
 }

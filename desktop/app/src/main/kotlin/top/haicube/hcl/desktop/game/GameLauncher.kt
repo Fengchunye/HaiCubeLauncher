@@ -2,6 +2,7 @@ package top.haicube.hcl.desktop.game
 
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import java.util.zip.ZipFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,6 +76,7 @@ class GameLauncher(
         }
         val gameDataDir = store.ensureGameDataDir(instance, settings)
         val layout = GameLayout(instanceDir).also { it.ensure() }
+        cleanupStaleNatives(layout)
         val downloader = Downloader(source = DownloadSource.fromId(settings.downloadSource))
         val resolver = VersionResolver(layout, downloader, HostProfile.WINDOWS_X64)
             val gameInstaller = GameInstaller(layout, downloader, resolver)
@@ -175,6 +177,7 @@ class GameLauncher(
             windowHeight = 720,
             launcherName = "HaiCubeLauncher",
             launcherVersion = DesktopBuildInfo.VERSION,
+            nativesDirectory = nativesDir,
         )
         val spec = if (instance.loader == "Forge" || instance.loader == "NeoForge") {
             ForgeLaunch.build(layout, launchRequest)
@@ -209,7 +212,7 @@ class GameLauncher(
         command += jvmArgs
         command += spec.mainClass
         command += spec.gameArgs
-        val log = File(layout.logs, "hcl-game.log")
+        val log = File(layout.logs, "hcl-game-${instance.id}.log")
         log.parentFile?.mkdirs()
         val windowMode = instance.effectiveWindowMode(settings)
         when (windowMode) {
@@ -227,7 +230,11 @@ class GameLauncher(
                 .redirectOutput(log)
                 .start()
         } catch (error: IOException) {
+            nativesDir.deleteRecursively()
             throw IOException("无法启动 Minecraft：${error.message}。日志：${log.absolutePath}", error)
+        }
+        process.onExit().whenComplete { _, _ ->
+            runCatching { nativesDir.deleteRecursively() }
         }
         if (windowMode == GameWindowMode.MAXIMIZED) {
             GameWindowMaximizer.maximizeWhenReady(process)
@@ -241,25 +248,39 @@ class GameLauncher(
         version: ResolvedVersion,
         onProgress: (String, Float?) -> Unit,
     ): File {
-        val target = File(layout.runtimes, "natives")
-        target.deleteRecursively()
+        val target = File(layout.runtimes, "natives-${UUID.randomUUID()}")
         if (!target.mkdirs()) throw IOException("无法创建本地库目录")
-        val natives = version.libraries.filter { it.native }
-        natives.forEachIndexed { index, library ->
-            val jar = layout.library(library.path)
-            if (!jar.isFile) throw IOException("缺少本地库文件：${library.name}")
-            ZipFile(jar).use { zip ->
-                for (entry in zip.entries()) {
-                    if (entry.isDirectory || !entry.name.endsWith(".dll", ignoreCase = true)) continue
-                    val output = File(target, entry.name.substringAfterLast('/'))
-                    zip.getInputStream(entry).use { input ->
-                        output.outputStream().use { stream -> input.copyTo(stream) }
+        try {
+            val natives = version.libraries.filter { it.native }
+            natives.forEachIndexed { index, library ->
+                val jar = layout.library(library.path)
+                if (!jar.isFile) throw IOException("缺少本地库文件：${library.name}")
+                ZipFile(jar).use { zip ->
+                    for (entry in zip.entries()) {
+                        if (entry.isDirectory || !entry.name.endsWith(".dll", ignoreCase = true)) continue
+                        val output = File(target, entry.name.substringAfterLast('/'))
+                        zip.getInputStream(entry).use { input ->
+                            output.outputStream().use { stream -> input.copyTo(stream) }
+                        }
                     }
                 }
+                onProgress("准备本地库…", (index + 1f) / natives.size.coerceAtLeast(1))
             }
-            onProgress("准备本地库…", (index + 1f) / natives.size.coerceAtLeast(1))
+            return target
+        } catch (error: Exception) {
+            target.deleteRecursively()
+            throw error
         }
-        return target
+    }
+
+    /** Remove native folders left behind when the launcher exited while a game was still running. */
+    private fun cleanupStaleNatives(layout: GameLayout) {
+        val cutoff = System.currentTimeMillis() - STALE_NATIVES_MILLIS
+        layout.runtimes.listFiles().orEmpty().forEach { entry ->
+            if (entry.isDirectory && entry.name.startsWith(NATIVES_DIRECTORY_PREFIX) && entry.lastModified() < cutoff) {
+                runCatching { entry.deleteRecursively() }
+            }
+        }
     }
 
     private fun reportInstallStage(
@@ -335,5 +356,7 @@ class GameLauncher(
     private companion object {
         const val LOADER_PROFILE_FILE = ".hcl-loader-profile.txt"
         const val LOADER_PROFILE_HEADER = "hcl-loader-profile-v1"
+        const val NATIVES_DIRECTORY_PREFIX = "natives-"
+        const val STALE_NATIVES_MILLIS = 7L * 24 * 60 * 60 * 1000
     }
 }

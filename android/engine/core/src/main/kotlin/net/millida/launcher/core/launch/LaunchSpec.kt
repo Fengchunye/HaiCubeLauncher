@@ -27,6 +27,11 @@ data class LaunchRequest(
     val millidaToken: String? = null,
     val launcherName: String = "millida-mobile",
     val launcherVersion: String = "1.0",
+    /**
+     * A runtime-prepared natives folder. Desktop launches pass a per-launch
+     * folder here so concurrently running instances never share `natives`.
+     */
+    val nativesDirectory: File? = null,
 )
 
 data class LaunchSpec(
@@ -82,7 +87,8 @@ class LaunchSpecBuilder(private val layout: GameLayout) {
         val assetsRoot = layout.assets
         // The game reads this folder at start whatever it holds: 360 aborts of 166 installs (19-26.10.2026)
         // were a NoSuchFileException on it after an interrupted unpack or a cleaned cache.
-        val nativesDir = File(layout.runtimes, "natives").also { it.mkdirs() }
+        val nativesDir = request.nativesDirectory?.also { it.mkdirs() }
+            ?: File(layout.runtimes, "natives").also { it.mkdirs() }
         val placeholders = mapOf(
             "auth_player_name" to request.session.nick,
             "auth_uuid" to request.session.uuid,
