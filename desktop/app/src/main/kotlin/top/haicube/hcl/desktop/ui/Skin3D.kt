@@ -1,10 +1,12 @@
 package top.haicube.hcl.desktop.ui
 
-import java.awt.Graphics2D
 import java.awt.RenderingHints
-import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import top.haicube.hcl.desktop.data.SkinVariant
@@ -23,6 +25,7 @@ object Skin3DRenderer {
     private const val CAPE_TILT_DEGREES = 10.8f
     private const val CAPE_PIVOT_Y = 12f
     private const val CAPE_PIVOT_Z = -2f
+    private const val EDGE_EPSILON = 0.001f
 
     internal data class Vec3(val x: Float, val y: Float, val z: Float)
 
@@ -59,7 +62,7 @@ object Skin3DRenderer {
     )
 
     private data class ProjectedFace(
-        val image: BufferedImage,
+        val face: Skin3DFace,
         val points: List<ProjectedPoint>,
         val depth: Float,
     )
@@ -75,7 +78,11 @@ object Skin3DRenderer {
     internal data class Skin3DFace(
         val image: BufferedImage,
         val corners: Array<Vec3>,
-    )
+        val isCape: Boolean = false,
+    ) {
+        /** ARGB texture pixels, read once while the model is built instead of per drag frame. */
+        val texels: IntArray = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+    }
 
     /** Builds the face list once for a skin; the result is reused while dragging. */
     internal fun buildModel(
@@ -193,7 +200,7 @@ object Skin3DRenderer {
                                 z = CAPE_PIVOT_Z + tiltedZ,
                             )
                         }.toTypedArray()
-                        faces += Skin3DFace(image = image, corners = corners)
+                        faces += Skin3DFace(image = image, corners = corners, isCape = true)
                     }
                 }
             }
@@ -208,26 +215,20 @@ object Skin3DRenderer {
         height: Int,
         yawDegrees: Float,
         pitchDegrees: Float,
+        showCape: Boolean = true,
     ): BufferedImage {
         val safeWidth = width.coerceAtLeast(1)
         val safeHeight = height.coerceAtLeast(1)
-        val output = BufferedImage(safeWidth, safeHeight, BufferedImage.TYPE_INT_ARGB)
-        val graphics = output.createGraphics()
-        try {
-            graphics.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON,
-            )
-            graphics.setRenderingHint(
-                RenderingHints.KEY_INTERPOLATION,
-                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR,
-            )
-            val yaw = Math.toRadians(yawDegrees.toDouble()).toFloat()
-            val pitch = Math.toRadians(pitchDegrees.toDouble()).toFloat()
-            val scale = min(safeWidth / 24f, safeHeight / 40f)
-            val centerX = safeWidth / 2f
-            val centerY = safeHeight / 2f
-            val projected = model.faces.mapNotNull { face ->
+        val pixels = IntArray(safeWidth * safeHeight)
+        val depthBuffer = FloatArray(safeWidth * safeHeight) { Float.NEGATIVE_INFINITY }
+        val yaw = Math.toRadians(yawDegrees.toDouble()).toFloat()
+        val pitch = Math.toRadians(pitchDegrees.toDouble()).toFloat()
+        val scale = min(safeWidth / 24f, safeHeight / 40f)
+        val centerX = safeWidth / 2f
+        val centerY = safeHeight / 2f
+        val projected = model.faces.asSequence()
+            .filter { showCape || !it.isCape }
+            .mapNotNull { face ->
                 val points = face.corners.map { corner ->
                     project(corner, yaw, pitch, centerX, centerY, scale)
                 }
@@ -235,18 +236,40 @@ object Skin3DRenderer {
                     null
                 } else {
                     ProjectedFace(
-                        image = face.image,
+                        face = face,
                         points = points,
                         depth = points.sumOf { it.depth.toDouble() }.toFloat() / points.size,
                     )
                 }
-            }.sortedBy { it.depth }
-            for (face in projected) {
-                drawFace(graphics, face)
             }
-        } finally {
-            graphics.dispose()
+            .sortedBy { it.depth }
+            .toList()
+        for (projectedFace in projected) {
+            val points = projectedFace.points
+            if (points.size != 4) continue
+            val face = projectedFace.face
+            val textureWidth = face.image.width
+            val textureHeight = face.image.height
+            if (textureWidth <= 0 || textureHeight <= 0) continue
+            val w = textureWidth.toFloat()
+            val h = textureHeight.toFloat()
+            rasterTriangle(
+                pixels, depthBuffer, safeWidth, safeHeight,
+                points[0], 0f, h,
+                points[1], w, h,
+                points[2], w, 0f,
+                face,
+            )
+            rasterTriangle(
+                pixels, depthBuffer, safeWidth, safeHeight,
+                points[0], 0f, h,
+                points[2], w, 0f,
+                points[3], 0f, 0f,
+                face,
+            )
         }
+        val output = BufferedImage(safeWidth, safeHeight, BufferedImage.TYPE_INT_ARGB)
+        output.setRGB(0, 0, safeWidth, safeHeight, pixels, 0, safeWidth)
         return output
     }
 
@@ -259,34 +282,82 @@ object Skin3DRenderer {
         yawDegrees: Float,
         pitchDegrees: Float,
         cape: BufferedImage? = null,
+        showCape: Boolean = true,
     ): BufferedImage? {
         val model = buildModel(skin, variant, cape) ?: return null
-        return render(model, width, height, yawDegrees, pitchDegrees)
+        return render(model, width, height, yawDegrees, pitchDegrees, showCape)
     }
 
-    private fun drawFace(graphics: Graphics2D, face: ProjectedFace) {
-        val points = face.points
-        if (points.size != 4) return
-        val topLeft = points[3]
-        val topRight = points[2]
-        val bottomLeft = points[0]
-        val width = face.image.width.toDouble()
-        val height = face.image.height.toDouble()
-        if (width <= 0.0 || height <= 0.0) return
-        val m00 = (topRight.x - topLeft.x) / width
-        val m10 = (topRight.y - topLeft.y) / width
-        val m01 = (bottomLeft.x - topLeft.x) / height
-        val m11 = (bottomLeft.y - topLeft.y) / height
-        if (!m00.isFinite() || !m10.isFinite() || !m01.isFinite() || !m11.isFinite()) return
-        val transform = AffineTransform(
-            m00,
-            m10,
-            m01,
-            m11,
-            topLeft.x.toDouble(),
-            topLeft.y.toDouble(),
-        )
-        graphics.drawImage(face.image, transform, null)
+    /**
+     * A depth buffer replaces the old whole-face painter sort. The cape is very
+     * close to the back when viewed from above, so sorting by face centre could
+     * draw back skin or hair over parts of the cape at steep pitches.
+     */
+    private fun rasterTriangle(
+        pixels: IntArray,
+        depthBuffer: FloatArray,
+        canvasWidth: Int,
+        canvasHeight: Int,
+        a: ProjectedPoint,
+        au: Float,
+        av: Float,
+        b: ProjectedPoint,
+        bu: Float,
+        bv: Float,
+        c: ProjectedPoint,
+        cu: Float,
+        cv: Float,
+        face: Skin3DFace,
+    ) {
+        val area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+        if (abs(area) < 1e-5f) return
+        val minX = floor(min(a.x, min(b.x, c.x))).toInt().coerceIn(0, canvasWidth - 1)
+        val maxX = ceil(max(a.x, max(b.x, c.x))).toInt().coerceIn(0, canvasWidth - 1)
+        val minY = floor(min(a.y, min(b.y, c.y))).toInt().coerceIn(0, canvasHeight - 1)
+        val maxY = ceil(max(a.y, max(b.y, c.y))).toInt().coerceIn(0, canvasHeight - 1)
+        if (minX > maxX || minY > maxY) return
+        val textureWidth = face.image.width
+        val textureHeight = face.image.height
+        val texels = face.texels
+        val inverseArea = 1f / area
+        for (py in minY..maxY) {
+            val y = py + 0.5f
+            for (px in minX..maxX) {
+                val x = px + 0.5f
+                val wa = ((b.x - x) * (c.y - y) - (b.y - y) * (c.x - x)) * inverseArea
+                val wb = ((c.x - x) * (a.y - y) - (c.y - y) * (a.x - x)) * inverseArea
+                val wc = 1f - wa - wb
+                if (wa < -EDGE_EPSILON || wb < -EDGE_EPSILON || wc < -EDGE_EPSILON) continue
+                val depth = wa * a.depth + wb * b.depth + wc * c.depth
+                val index = py * canvasWidth + px
+                if (depth <= depthBuffer[index]) continue
+                val u = wa * au + wb * bu + wc * cu
+                val v = wa * av + wb * bv + wc * cv
+                val tx = u.toInt().coerceIn(0, textureWidth - 1)
+                val ty = v.toInt().coerceIn(0, textureHeight - 1)
+                val source = texels[ty * textureWidth + tx]
+                val alpha = source ushr 24
+                if (alpha == 0) continue
+                pixels[index] = if (alpha == 255) source else blendOver(source, pixels[index])
+                depthBuffer[index] = depth
+            }
+        }
+    }
+
+    private fun blendOver(source: Int, destination: Int): Int {
+        val sa = source ushr 24
+        if (sa == 255) return source
+        if (sa == 0) return destination
+        val da = destination ushr 24
+        val daContribution = da * (255 - sa) / 255
+        val outA = sa + daContribution
+        if (outA == 0) return 0
+        fun channel(shift: Int): Int {
+            val sc = (source shr shift) and 0xff
+            val dc = (destination shr shift) and 0xff
+            return ((sc * sa + dc * daContribution) / outA).coerceIn(0, 255)
+        }
+        return (outA shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
     }
 
     private fun project(

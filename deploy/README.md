@@ -111,29 +111,29 @@ Windows 更新由 `/opt/hcm/public/windows-release.json` 和 `/opt/hcm/public/do
 ```powershell
 cd desktop
 .\gradlew.bat :app:createDistributable
-Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -DestinationPath .\app\build\compose\binaries\main\app\HaiCubeLauncher-2.4.0-windows-x64-portable.zip -Force
+Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -DestinationPath .\app\build\compose\binaries\main\app\HaiCubeLauncher.zip -Force
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.4.0 `
-  -OutputExe .\dist\HaiCubeLauncher-2.4.0-windows-x64.exe
+  -Version 2.5.0 `
+  -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
 然后在仓库根目录生成清单，并复制公开的单文件 EXE 与服务器内部更新用的便携 ZIP：
 
 ```bash
 npm run publish:windows -- \
-  --exe desktop/dist/HaiCubeLauncher-2.4.0-windows-x64.exe \
-  --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.4.0-windows-x64-portable.zip \
-  --version-code 57 --version-name 2.4.0 \
+  --exe desktop/dist/HaiCubeLauncher.exe \
+  --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
+  --version-code 58 --version-name 2.5.0 \
   --notes "更新说明"
 ```
 
-单文件 EXE 是公开下载和 GitHub Release 的唯一 Windows 产物，不再生成或发布安装程序；`--github-portable-url` 不要传。把 `public/windows-release.json`、`public/downloads/HaiCubeLauncher-<version>-windows-x64.exe` 和 `public/downloads/HaiCubeLauncher-<version>-windows-x64-portable.zip` 同步到 VPS，并部署最新的 `server.mjs`、`src/` 与 `package*.json`，重启 `hcm` 后验证：
+单文件 EXE 是公开下载和 GitHub Release 的唯一 Windows 产物，不再生成或发布安装程序；`--github-portable-url` 不要传。把 `public/windows-release.json`、`public/downloads/HaiCubeLauncher.exe` 和 `public/downloads/HaiCubeLauncher.zip` 同步到 VPS，并部署最新的 `server.mjs`、`src/` 与 `package*.json`，重启 `hcm` 后验证：
 
 ```bash
 curl -fsS https://hcl.fengchunye.top/api/app/windows
-curl -sI https://hcl.fengchunye.top/downloads/HaiCubeLauncher-2.4.0-windows-x64.exe
-curl -sI https://hcl.fengchunye.top/downloads/HaiCubeLauncher-2.4.0-windows-x64-portable.zip
+curl -sI https://hcl.fengchunye.top/downloads/HaiCubeLauncher.exe
+curl -sI https://hcl.fengchunye.top/downloads/HaiCubeLauncher.zip
 ```
 
 客户端版本代码由 `desktop/.../LauncherController.kt` 的 `DesktopBuildInfo.VERSION_CODE` 决定；发布新版本时它必须大于线上清单中的版本代码，客户端才会提示更新。2.0.15 起客户端使用清单的 `portableUrl` 下载便携 ZIP（可选优先使用 `githubPortableUrl`），校验 `portableSha256` 后在当前引擎目录内暂存，重启时替换 `app/`、`runtime/` 和引擎启动器。单文件版的引擎位于 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，所以自动更新会更新该缓存，外层单文件本身可从下载页重新获取新版。清单中的 `exeUrl`/`githubExeUrl` 现在指向单文件 EXE，继续用于下载页和旧客户端入口。服务器会校验并转发这些清单字段。

@@ -32,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,15 +54,19 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.File
+import kotlin.math.roundToInt
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import net.millida.launcher.core.skins.MsCape
 import top.haicube.hcl.desktop.DesktopCapeState
@@ -77,6 +83,18 @@ import top.haicube.hcl.desktop.ui.SkinImages
 private const val SKIN_INITIAL_YAW = -24f
 private const val SKIN_INITIAL_BACK_YAW = 204f
 private const val SKIN_INITIAL_PITCH = 4f
+private const val SKIN_DRAG_RENDER_SCALE = 0.62f
+
+private enum class SkinPreviewMode {
+    THREE_D,
+    TWO_D,
+}
+
+private data class SkinViewState(
+    val yaw: Float,
+    val pitch: Float,
+    val dragging: Boolean,
+)
 
 private data class SkinPreviewKey(
     val accountId: String,
@@ -110,17 +128,13 @@ fun AccountSkinScreen(
                 )
             }
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "皮肤与披风",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Badge("3D")
-                }
                 Text(
-                    text = "当前账号 · ${account.nick}，按住模型拖动即可旋转查看。",
+                    text = "皮肤与披风",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    text = "当前账号 · ${account.nick}，可切换 2D 展开图 / 3D 预览，3D 模式下按住模型拖动旋转。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -150,6 +164,8 @@ fun AccountSkinPanel(
         runCatching { controller.capeFileFor(account, cape.id) }.getOrNull()
     }
     var confirmMicrosoftImport by remember { mutableStateOf(false) }
+    var previewMode by remember(account.id) { mutableStateOf(SkinPreviewMode.THREE_D) }
+    var showCape by remember(account.id) { mutableStateOf(true) }
     val sourceLabel = when {
         account.kind == DesktopAccountKind.MICROSOFT && account.autoSkin && hasSkin ->
             "Microsoft 官方皮肤（自动同步）"
@@ -167,18 +183,19 @@ fun AccountSkinPanel(
             controller.refreshMicrosoftCapes(account.id)
         }
     }
+    val previewKey = SkinPreviewKey(
+        accountId = account.id,
+        path = skinFile?.absolutePath.orEmpty(),
+        modified = modified,
+        capePath = activeCapeFile?.absolutePath.orEmpty(),
+        capeModified = capeModified,
+        capeRevision = capeState.revision,
+        variant = account.skinVariant,
+        revision = skinRevision,
+    )
     val modelState = produceState<Skin3DRenderer.Skin3DModel?>(
         initialValue = null,
-        key1 = SkinPreviewKey(
-            accountId = account.id,
-            path = skinFile?.absolutePath.orEmpty(),
-            modified = modified,
-            capePath = activeCapeFile?.absolutePath.orEmpty(),
-            capeModified = capeModified,
-            capeRevision = capeState.revision,
-            variant = account.skinVariant,
-            revision = skinRevision,
-        ),
+        key1 = previewKey,
     ) {
         value = withContext(Dispatchers.Default) {
             val cape = activeCapeFile
@@ -195,6 +212,17 @@ fun AccountSkinPanel(
             }
         }
     }
+    val textureState = produceState<ImageBitmap?>(
+        initialValue = null,
+        key1 = previewKey,
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val custom = skinFile
+                ?.takeIf { it.isFile }
+                ?.let { file -> runCatching { SkinImages.decodeSkin(file) }.getOrNull() }
+            (custom ?: SkinImages.defaultSkin(account.skinVariant))?.toComposeImageBitmap()
+        }
+    }
 
     HclCard(
         modifier = modifier.fillMaxWidth(),
@@ -205,14 +233,56 @@ fun AccountSkinPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                Skin3DPreview(
-                    model = modelState.value,
-                    accountId = account.id,
-                    capeActive = activeCape != null,
-                    modifier = Modifier
-                        .width(300.dp)
-                        .height(390.dp),
-                )
+                Column(
+                    modifier = Modifier.width(300.dp).height(390.dp),
+                ) {
+                    if (previewMode == SkinPreviewMode.THREE_D) {
+                        Skin3DPreview(
+                            model = modelState.value,
+                            accountId = account.id,
+                            capeActive = activeCape != null,
+                            showCape = showCape,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                        )
+                    } else {
+                        Skin2DPreview(
+                            texture = textureState.value,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                previewMode = if (previewMode == SkinPreviewMode.THREE_D) {
+                                    SkinPreviewMode.TWO_D
+                                } else {
+                                    SkinPreviewMode.THREE_D
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                if (previewMode == SkinPreviewMode.THREE_D) "2D 展开图" else "3D 预览",
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = "显示披风",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Switch(
+                            checked = activeCape != null && showCape,
+                            onCheckedChange = { showCape = it },
+                            enabled = activeCape != null && previewMode == SkinPreviewMode.THREE_D,
+                        )
+                    }
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -268,6 +338,36 @@ fun AccountSkinPanel(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("使用默认皮肤")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val image = runCatching {
+                                (skinFile?.takeIf { it.isFile }?.let(SkinImages::decodeSkin))
+                                    ?: SkinImages.defaultSkin(account.skinVariant)
+                            }.getOrNull()
+                            if (image == null) {
+                                controller.notifyUser("没有可保存的皮肤")
+                            } else {
+                                val target = runCatching { chooseSkinSaveFile(account.nick) }
+                                    .onFailure {
+                                        controller.notifyUser("保存皮肤失败：${it.message ?: "未知错误"}")
+                                    }
+                                    .getOrNull()
+                                if (target != null) {
+                                    runCatching { target.writeBytes(SkinImages.toPngBytes(image)) }
+                                        .onSuccess {
+                                            controller.notifyUser("皮肤已保存：${target.absolutePath}")
+                                        }
+                                        .onFailure {
+                                            controller.notifyUser("保存皮肤失败：${it.message ?: "未知错误"}")
+                                        }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("保存皮肤到本地")
                     }
                     if (
                         account.kind == DesktopAccountKind.MICROSOFT &&
@@ -535,23 +635,38 @@ private fun Skin3DPreview(
     model: Skin3DRenderer.Skin3DModel?,
     accountId: String,
     capeActive: Boolean,
+    showCape: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val initialYaw = if (capeActive) SKIN_INITIAL_BACK_YAW else SKIN_INITIAL_YAW
     var yaw by remember(accountId, capeActive) { mutableFloatStateOf(initialYaw) }
     var pitch by remember(accountId, capeActive) { mutableFloatStateOf(SKIN_INITIAL_PITCH) }
+    var dragging by remember(accountId) { mutableStateOf(false) }
     var preview by remember(accountId) { mutableStateOf<ImageBitmap?>(null) }
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.roundToPx() }.coerceAtLeast(1)
         val heightPx = with(density) { maxHeight.roundToPx() }.coerceAtLeast(1)
         val shape = RoundedCornerShape(26.dp)
-        LaunchedEffect(model, yaw, pitch, widthPx, heightPx) {
+        LaunchedEffect(model, widthPx, heightPx, showCape) {
             val current = model ?: return@LaunchedEffect
-            preview = withContext(Dispatchers.Default) {
-                Skin3DRenderer.render(current, widthPx, heightPx, yaw, pitch)
-                    .toComposeImageBitmap()
-            }
+            snapshotFlow { SkinViewState(yaw, pitch, dragging) }
+                .conflate()
+                .collect { view ->
+                    val renderScale = if (view.dragging) SKIN_DRAG_RENDER_SCALE else 1f
+                    val renderWidth = (widthPx * renderScale).roundToInt().coerceAtLeast(1)
+                    val renderHeight = (heightPx * renderScale).roundToInt().coerceAtLeast(1)
+                    preview = withContext(Dispatchers.Default) {
+                        Skin3DRenderer.render(
+                            current,
+                            renderWidth,
+                            renderHeight,
+                            view.yaw,
+                            view.pitch,
+                            showCape,
+                        ).toComposeImageBitmap()
+                    }
+                }
         }
         Box(
             modifier = Modifier
@@ -573,7 +688,11 @@ private fun Skin3DPreview(
                     shape = shape,
                 )
                 .pointerInput(accountId) {
-                    detectDragGestures { change, dragAmount ->
+                    detectDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false },
+                    ) { change, dragAmount ->
                         change.consume()
                         yaw += dragAmount.x * 0.55f
                         pitch = (pitch + dragAmount.y * 0.28f).coerceIn(-42f, 42f)
@@ -587,7 +706,7 @@ private fun Skin3DPreview(
                     bitmap = bitmap,
                     contentDescription = "3D 皮肤预览，可按住拖动旋转",
                     modifier = Modifier.fillMaxSize(),
-                    filterQuality = FilterQuality.Medium,
+                    filterQuality = if (dragging) FilterQuality.Low else FilterQuality.Medium,
                 )
             } else {
                 CircularProgressIndicator(
@@ -631,6 +750,69 @@ private fun Skin3DPreview(
     }
 }
 
+@Composable
+private fun Skin2DPreview(
+    texture: ImageBitmap?,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.roundToPx() }.coerceAtLeast(1)
+        val heightPx = with(density) { maxHeight.roundToPx() }.coerceAtLeast(1)
+        val shape = RoundedCornerShape(26.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
+                        center = Offset(widthPx * 0.5f, heightPx * 0.40f),
+                        radius = heightPx * 0.82f,
+                    ),
+                )
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    shape = shape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (texture != null) {
+                Image(
+                    bitmap = texture,
+                    contentDescription = "2D 皮肤展开图",
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    contentScale = ContentScale.Fit,
+                    filterQuality = FilterQuality.None,
+                )
+            } else {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(34.dp),
+                    strokeWidth = 3.dp,
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f),
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp),
+            ) {
+                Text(
+                    text = "2D 皮肤展开图",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                )
+            }
+        }
+    }
+}
+
 private fun chooseSkinFile(current: File?): File? {
     val start = current?.parentFile?.takeIf { it.isDirectory }
         ?: File(System.getProperty("user.home"))
@@ -644,5 +826,27 @@ private fun chooseSkinFile(current: File?): File? {
         chooser.selectedFile
     } else {
         null
+    }
+}
+
+private fun chooseSkinSaveFile(accountNick: String): File? {
+    val home = File(System.getProperty("user.home"))
+    val downloads = File(home, "Downloads").takeIf { it.isDirectory } ?: home
+    val safeNick = accountNick.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        .trim()
+        .ifBlank { "skin" }
+    val chooser = JFileChooser(downloads).apply {
+        dialogTitle = "保存皮肤到本地"
+        fileSelectionMode = JFileChooser.FILES_ONLY
+        isAcceptAllFileFilterUsed = false
+        fileFilter = FileNameExtensionFilter("Minecraft 皮肤 PNG (*.png)", "png")
+        selectedFile = File(downloads, "$safeNick-skin.png")
+    }
+    if (chooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) return null
+    val selected = chooser.selectedFile
+    return if (selected.name.lowercase().endsWith(".png")) {
+        selected
+    } else {
+        File(selected.parentFile, selected.name + ".png")
     }
 }

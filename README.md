@@ -8,9 +8,9 @@
 - **GitHub Releases**：[Releases](https://github.com/Fengchunye/HaiCubeLauncher/releases)
 - **APK（2.1.2 正式版）**：[releases/HCL-2.1.2-android.apk](releases/HCL-2.1.2-android.apk)
 - **Windows 桌面版**：[desktop/](desktop/)（Compose Desktop + 共享 `android/engine/core`）
-- **Windows 当前版本**：`2.4.0`（单文件 EXE，无需安装）
+- **Windows 当前版本**：`2.5.0`（单文件 EXE，无需安装）
 - **Android 桌面显示名**：`HaiCubeLauncher`
-- **包名 / 版本**：`top.haicube.hcl`，Android `2.1.2`（versionCode `54`）；Windows `2.4.0`（versionCode `57`）
+- **包名 / 版本**：`top.haicube.hcl`，Android `2.1.2`（versionCode `54`）；Windows `2.5.0`（versionCode `58`）
 - **许可证**：[GPL-3.0](LICENSE)
 - **系统要求**：Android 8.0+（minSdk 26），compileSdk / targetSdk 37
 
@@ -37,6 +37,7 @@ Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`�
 2.3.0 起，Windows 保留首页的手动导入，并自动识别 EXE 同目录 `.minecraft/versions` 中的实例；已导入的版本不会重复添加，从列表移除的版本不会再被自动重新导入（可再次手动导入）。移除系统托盘和隐藏到托盘功能，关闭主窗口即退出启动器；游戏启动后的启动器可见性只保留保持不变、最小化和关闭启动器。新增重复运行检测：再次启动 HCL 会把已有窗口恢复并前置，不再重复运行。旧设置中的“隐藏到托盘”迁移为“最小化”。
 
 2.4.0 起，Windows 首页实例行在设置按钮旁新增爱心收藏按钮；收藏的实例置顶显示，重启后保持收藏状态。实例设置的模组、资源包、光影包、存档分类新增对应“打开…文件夹”按钮、“粘贴剪贴板文件”按钮和 Ctrl+V 快捷键，可直接粘贴从资源管理器复制的文件或文件夹；同名文件会替换，同名文件夹会跳过。同时修复多实例并发启动时共用 natives 目录和游戏日志导致“创建库失败”的问题：每次启动使用独立的本地库临时目录，并按实例区分游戏日志。
+2.5.0 起，Windows 首页在收藏实例后会自动滚动到首行，并在收藏与未收藏实例之间显示“未收藏”分割线。Windows 分发文件名不再带版本号和平台后缀：公开单文件统一为 `HaiCubeLauncher.exe`，内部更新包为 `HaiCubeLauncher.zip`，版本信息仍由更新清单与 Release 标签区分。皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换按钮和“保存皮肤到本地”按钮；3D 预览改用深度缓冲渲染，修复披风角度下的皮肤穿透，并合并拖动渲染帧、拖动时降低分辨率，修复加载皮肤后的旋转卡顿。
 
 Windows 2.0.12 起安装程序由 MSI 改为 EXE，应用和安装程序使用 HaiCubeLauncher 全称，安装时可选择创建桌面和开始菜单快捷方式。由于安装包格式和更新清单字段发生变化，2.0.11 及更早版本的内置更新器不能自动切换到新渠道，需要手动运行一次 2.0.12 或更新版安装程序；之后的版本可继续使用内置更新。数据目录仍为 `%APPDATA%\HCL`，已有账号和实例记录不会被改名清除。Android 应用在桌面上的显示名称也已改为 HaiCubeLauncher。
 
@@ -55,8 +56,8 @@ cd desktop
 .\gradlew.bat :app:createDistributable
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.4.0 `
-  -OutputExe .\dist\HaiCubeLauncher-2.4.0-windows-x64.exe
+  -Version 2.5.0 `
+  -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
 单文件启动器由 .NET Framework 4.x 引导器和内置 app image 组成；引导器首次运行会把运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，并将自己的所在目录通过 `HCL_DESKTOP_EXE_DIR` 传给 Java 程序。若仓库路径包含非 ASCII 字符，请先把相关源码复制到纯 ASCII 路径再打包；`jlink` / `jpackage` 在 Windows 上无法正确处理这种输出路径。
@@ -147,15 +148,15 @@ npm run publish:android -- \
 
 ```bash
 npm run publish:windows -- \
-  --exe desktop/dist/HaiCubeLauncher-2.4.0-windows-x64.exe \
-  --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.4.0-windows-x64-portable.zip \
-  --version-code 57 --version-name 2.4.0 \
+  --exe desktop/dist/HaiCubeLauncher.exe \
+  --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
+  --version-code 58 --version-name 2.5.0 \
   --notes "更新内容"
 ```
 
 Windows 更新清单写入 `public/windows-release.json`。`exeUrl` 和 `githubExeUrl` 现在指向单文件 EXE；`portableUrl`/`portableSha256`/`portableSize` 保留为内部更新包，供现有 2.0.15+ 客户端及单文件启动器内部引擎更新使用。发布单文件 EXE 时不要传 `--github-portable-url`，GitHub Release 只公开单文件 EXE，便携更新包只部署到服务器。
 
-便携更新包来自 `:app:createDistributable` 生成的 `HaiCubeLauncher/` 目录，需将其压缩为 `HaiCubeLauncher-<version>-windows-x64-portable.zip`（ZIP 顶层目录保持 `HaiCubeLauncher/`）；`:app:createDistributable` 本身只生成目录。
+便携更新包来自 `:app:createDistributable` 生成的 `HaiCubeLauncher/` 目录，需将其压缩为 `HaiCubeLauncher.zip`（ZIP 顶层目录保持 `HaiCubeLauncher/`）；`:app:createDistributable` 本身只生成目录。
 
 ## 目录结构
 

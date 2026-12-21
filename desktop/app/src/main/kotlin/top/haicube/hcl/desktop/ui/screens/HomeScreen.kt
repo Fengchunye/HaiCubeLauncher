@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -46,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import java.io.File
+import kotlinx.coroutines.launch
 import top.haicube.hcl.desktop.LauncherController
 import top.haicube.hcl.desktop.data.DesktopAccount
 import top.haicube.hcl.desktop.data.DesktopAccountKind
@@ -87,6 +91,17 @@ fun HomeScreen(
     var importInstallation by remember { mutableStateOf<MinecraftInstallation?>(null) }
     var settingsInstanceId by remember { mutableStateOf<String?>(null) }
     val orderedInstances = instances.sortedByDescending { it.favorite }
+    val favorites = orderedInstances.filter { it.favorite }
+    val others = orderedInstances.filterNot { it.favorite }
+    val instanceListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val toggleFavorite: (DesktopInstance) -> Unit = { instance ->
+        val wasFavorite = instance.favorite
+        controller.toggleInstanceFavorite(instance.id)
+        if (!wasFavorite) {
+            scope.launch { instanceListState.animateScrollToItem(0) }
+        }
+    }
     val selectedInstance = instances.firstOrNull { it.id == settings.selectedInstanceId }
         ?: orderedInstances.firstOrNull()
 
@@ -207,16 +222,52 @@ fun HomeScreen(
                 }
             } else {
                 LazyColumn(
+                    state = instanceListState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 88.dp),
                 ) {
-                    items(orderedInstances, key = { it.id }) { instance ->
+                    items(favorites, key = { it.id }) { instance ->
                         InstanceCapsuleRow(
                             instance = instance,
                             selected = instance.id == selectedInstance?.id,
                             onSelect = { controller.selectInstance(instance.id) },
-                            onToggleFavorite = { controller.toggleInstanceFavorite(instance.id) },
+                            onToggleFavorite = { toggleFavorite(instance) },
+                            onOpenSettings = {
+                                controller.selectInstance(instance.id)
+                                settingsInstanceId = instance.id
+                            },
+                        )
+                    }
+                    if (favorites.isNotEmpty() && others.isNotEmpty()) {
+                        item(key = "favorite-divider") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                )
+                                Text(
+                                    text = "未收藏",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                )
+                            }
+                        }
+                    }
+                    items(others, key = { it.id }) { instance ->
+                        InstanceCapsuleRow(
+                            instance = instance,
+                            selected = instance.id == selectedInstance?.id,
+                            onSelect = { controller.selectInstance(instance.id) },
+                            onToggleFavorite = { toggleFavorite(instance) },
                             onOpenSettings = {
                                 controller.selectInstance(instance.id)
                                 settingsInstanceId = instance.id

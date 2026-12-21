@@ -1,21 +1,21 @@
 {
   "available": true,
-  "versionCode": 57,
-  "versionName": "2.4.0",
-  "title": "HaiCubeLauncher 2.4.0",
-  "exeUrl": "/downloads/HaiCubeLauncher-2.4.0-windows-x64.exe",
-  "sha256": "505334179b28d993a3e5b3adfc9ebe79a4bdd1e2c7485d21f58caf0da8683a8c",
-  "size": 118993920,
-  "publishedAt": "2026-12-21T09:20:01.780Z",
+  "versionCode": 58,
+  "versionName": "2.5.0",
+  "title": "HaiCubeLauncher 2.5.0",
+  "exeUrl": "/downloads/HaiCubeLauncher.exe",
+  "sha256": "b05f384ed203c593e12d8778aa504466678fad6503527f42acf639c86f920577",
+  "size": 119029760,
+  "publishedAt": "2026-12-21T09:52:52.334Z",
   "minVersionCode": null,
   "notes": [
-    "首页新增爱心收藏按钮（位于设置按钮旁）：收藏的实例置顶显示，重启后仍保持收藏状态；再次点击可取消收藏。",
-    "实例设置的模组、资源包、光影包、存档分类新增“打开对应文件夹”和“粘贴剪贴板文件”按钮，并支持 Ctrl+V 快捷键。",
-    "可直接粘贴资源管理器复制的文件或文件夹：资源包和光影包支持文件夹，存档支持世界存档文件夹；同名文件会替换，同名文件夹会跳过并提示。",
-    "修复同时运行多个实例时会显示“创建库失败”的问题：每次启动使用独立的本地库临时目录，并按实例区分游戏日志。"
+    "首页收藏实例后会自动滚动到首行，收藏与未收藏实例之间新增“未收藏”分割线。",
+    "Windows 分发文件名不再带版本号：公开下载统一为 HaiCubeLauncher.exe，内部更新包为 HaiCubeLauncher.zip；版本信息仍由更新清单与 Release 标签区分。",
+    "皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换和“保存皮肤到本地”按钮。",
+    "修复皮肤加载后拖动卡顿：拖动帧只保留最新画面并在拖动时降低渲染分辨率；3D 皮肤预览改用深度缓冲渲染，修复披风角度下透出下方皮肤的问题。"
   ],
-  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.4.0/HaiCubeLauncher-2.4.0-windows-x64.exe",
-  "portableUrl": "/downloads/HaiCubeLauncher-2.4.0-windows-x64-portable.zip",
-  "portableSha256": "31cbf96fd9875385729bde1612d3d0ebfe3ceb1d123c822e887c18013bd3f7c8",
-  "portableSize": 118866542
+  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.0/HaiCubeLauncher.exe",
+  "portableUrl": "/downloads/HaiCubeLauncher.zip",
+  "portableSha256": "c592a1fff1cdcc856dc3121cfd04dcd0d4d55d65b482ae746418342f1307529a",
+  "portableSize": 118902448
 }

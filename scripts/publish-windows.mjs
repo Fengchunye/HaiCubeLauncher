@@ -6,8 +6,8 @@
  *
  * Usage:
  *   npm run publish:windows -- \
- *     --exe desktop/dist/HaiCubeLauncher-2.2.0-windows-x64.exe \
- *     --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.2.0-windows-x64-portable.zip \
+ *     --exe desktop/dist/HaiCubeLauncher.exe \
+ *     --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
  *     --version-code 55 --version-name 2.2.0 --notes "Windows 单文件版"
  */
 import { createHash } from "node:crypto";
@@ -88,10 +88,6 @@ function parseArgs(argv) {
   return options;
 }
 
-function safeName(value) {
-  return String(value).replace(/[^0-9A-Za-z._-]/g, "-");
-}
-
 function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -131,7 +127,9 @@ function main() {
   const bytes = readFileSync(exePath);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   mkdirSync(DOWNLOADS_DIR, { recursive: true });
-  const fileName = `HaiCubeLauncher-${safeName(versionName)}-windows-x64.exe`;
+  // The public distribution name intentionally carries no version or platform
+  // suffix. The version remains in the manifest, update checks and release tag.
+  const fileName = "HaiCubeLauncher.exe";
   const target = path.join(DOWNLOADS_DIR, fileName);
   if (existsSync(target)) {
     try { chmodSync(target, 0o666); } catch {}
@@ -148,7 +146,7 @@ function main() {
     }
     const portableBytes = readFileSync(portablePath);
     const portableSha256 = createHash("sha256").update(portableBytes).digest("hex");
-    const portableFileName = `HaiCubeLauncher-${safeName(versionName)}-windows-x64-portable.zip`;
+    const portableFileName = "HaiCubeLauncher.zip";
     const portableTarget = path.join(DOWNLOADS_DIR, portableFileName);
     if (existsSync(portableTarget)) {
       try { chmodSync(portableTarget, 0o666); } catch {}
