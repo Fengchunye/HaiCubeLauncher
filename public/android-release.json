@@ -1,16 +1,17 @@
 {
   "available": true,
-  "versionCode": 54,
-  "versionName": "2.1.2",
-  "title": "HCL 2.1.2",
-  "apkUrl": "/downloads/HCL-2.1.2-54.apk",
-  "sha256": "562b46fe34e83ec6e0e3b0fb47336f885def4ade7732b8128ffe26090ac20664",
-  "size": 22635914,
-  "publishedAt": "2026-12-17T17:31:52.414Z",
+  "versionCode": 58,
+  "versionName": "2.5.0",
+  "title": "HaiCubeLauncher 2.5.0",
+  "apkUrl": "/downloads/HaiCubeLauncher.apk",
+  "sha256": "5098331aa11af56515ca1e1078b14d44cc7d5d796ad5ee5a43bb127df7822f16",
+  "size": 22637154,
+  "publishedAt": "2026-12-21T11:46:42.508Z",
   "minVersionCode": null,
   "notes": [
-    "修复从 FCL 等第三方启动器导入的 Forge 1.7.2 实例因版本描述缺少客户端下载信息而无法启动的问题（共享启动内核）。",
-    "设置 > 外观新增“界面切换动画”开关，默认开启；关闭后顶部页面切换改为即时切换并禁用滑动切换。"
+    "双端版本号同步为 2.5.0（versionCode 58）。",
+    "左下十字方向键和右侧功能面板的四个方向键只发送移动/方向输入：按住、滑动或拖动这些方向键不再带动视角；其他支持拖视角的控件保持不变。",
+    "Android 分发文件统一为不带版本号的 HaiCubeLauncher.apk。"
   ],
-  "githubApkUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.1.2/HCL-2.1.2-android.apk"
+  "githubApkUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.0/HaiCubeLauncher.apk"
 }

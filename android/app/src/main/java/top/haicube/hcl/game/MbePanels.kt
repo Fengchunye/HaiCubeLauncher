@@ -313,6 +313,7 @@ internal fun MbeRightPanel(
                 sink = sink,
                 onFocusInput = onFocusInput,
                 keyCodes = listOf(HudKeys.UP),
+                allowLookDrag = false,
             )
             PanelHoldButton(
                 text = "↓",
@@ -323,6 +324,7 @@ internal fun MbeRightPanel(
                 sink = sink,
                 onFocusInput = onFocusInput,
                 keyCodes = listOf(HudKeys.DOWN),
+                allowLookDrag = false,
             )
             PanelHoldButton(
                 text = "←",
@@ -333,6 +335,7 @@ internal fun MbeRightPanel(
                 sink = sink,
                 onFocusInput = onFocusInput,
                 keyCodes = listOf(HudKeys.LEFT),
+                allowLookDrag = false,
             )
             PanelHoldButton(
                 text = "→",
@@ -343,6 +346,7 @@ internal fun MbeRightPanel(
                 sink = sink,
                 onFocusInput = onFocusInput,
                 keyCodes = listOf(HudKeys.RIGHT),
+                allowLookDrag = false,
             )
         }
         PanelRow {
@@ -507,11 +511,13 @@ private fun PanelHoldButton(
     sink: GameInputSink,
     onFocusInput: () -> Unit,
     keyCodes: List<Int>,
+    allowLookDrag: Boolean = true,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val keys by rememberUpdatedState(keyCodes)
     PanelChrome(
         modifier = modifier
+            .then(if (allowLookDrag) Modifier.lookDragObserver() else Modifier)
             .semantics { contentDescription = description }
             .pointerInput(sink, keyCodes) {
                 awaitEachGesture {
@@ -552,10 +558,12 @@ private fun PanelTapButton(
     sink: GameInputSink,
     onFocusInput: () -> Unit,
     keyCodes: List<Int>,
+    allowLookDrag: Boolean = true,
 ) {
     val keys by rememberUpdatedState(keyCodes)
     PanelChrome(
         modifier = modifier
+            .then(if (allowLookDrag) Modifier.lookDragObserver() else Modifier)
             .semantics { contentDescription = description }
             .pointerInput(sink, keyCodes) {
                 detectTapGestures {
@@ -581,10 +589,12 @@ private fun PanelActionButton(
     style: PanelStyle,
     fontSize: TextUnit,
     onTap: () -> Unit,
+    allowLookDrag: Boolean = true,
 ) {
     val tap by rememberUpdatedState(onTap)
     PanelChrome(
         modifier = modifier
+            .then(if (allowLookDrag) Modifier.lookDragObserver() else Modifier)
             .semantics { contentDescription = description }
             .pointerInput(Unit) {
                 detectTapGestures { tap() }
@@ -606,10 +616,12 @@ private fun PanelToggleButton(
     fontSize: TextUnit,
     active: Boolean,
     onTap: () -> Unit,
+    allowLookDrag: Boolean = true,
 ) {
     val tap by rememberUpdatedState(onTap)
     PanelChrome(
         modifier = modifier
+            .then(if (allowLookDrag) Modifier.lookDragObserver() else Modifier)
             .semantics { contentDescription = description }
             .pointerInput(Unit) {
                 detectTapGestures { tap() }

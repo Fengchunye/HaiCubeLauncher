@@ -74,28 +74,28 @@ curl -fsS http://127.0.0.1:8787/api/status
 
 Android 更新由 `/opt/hcm/public/android-release.json` 和 `/opt/hcm/public/downloads/` 提供。**不要只替换 APK 而忘记更新清单。**
 
-清单同时提供 `githubApkUrl`：客户端优先从 GitHub Releases 下载更新包，连接或读取超时后回退到 `apkUrl` 对应的服务器文件。`npm run publish:android` 默认按 `v<versionName>` 标签和 `HCL-<versionName>-android.apk` 资源名生成该地址，必要时可用 `--github-apk-url` 覆盖。
+清单同时提供 `githubApkUrl`：客户端优先从 GitHub Releases 下载更新包，连接或读取超时后回退到 `apkUrl` 对应的服务器文件。`npm run publish:android` 默认按 `v<versionName>` 标签和 `HaiCubeLauncher.apk` 资源名生成该地址；Android 分发文件名同样不带版本号，必要时可用 `--github-apk-url` 覆盖。
 
 在本地构建 APK 后：
 
 ```bash
 npm run publish:android -- \
-  --apk releases/HCL-2.1.2-android.apk \
-  --version-code 54 --version-name 2.1.2 \
+  --apk releases/HaiCubeLauncher-2.5.0-android.apk \
+  --version-code 58 --version-name 2.5.0 \
   --notes "更新说明"
 ```
 
 然后把以下文件同步到 VPS 的 `/opt/hcm/`：
 
 - `public/android-release.json`
-- `public/downloads/` 中对应的 APK
+- `public/downloads/` 中对应的 APK（分发文件名为 `HaiCubeLauncher.apk`）
 -（如果服务端代码也有改动）`server.mjs`、`src/`、`package.json`、`package-lock.json`
 
 重启服务后验证：
 
 ```bash
 curl -fsS https://hcl.fengchunye.top/api/app/android
-curl -sI https://hcl.fengchunye.top/downloads/HCL-2.1.2-54.apk
+curl -sI https://hcl.fengchunye.top/downloads/HaiCubeLauncher.apk
 ```
 
 注意：

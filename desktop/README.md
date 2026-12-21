@@ -2,7 +2,7 @@
 
 HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自绘标题栏和左侧固定竖排 dock。Minecraft 安装、加载器安装、Java 运行时管理、账号逻辑和启动内核复用 [`android/engine/core`](../android/engine/core)，桌面层只负责 Windows 进程、原生 DLL、DPAPI 凭据存储和界面。
 
-当前 Windows 版本：`2.5.0`（单文件 EXE，无需安装；Android 版当前为 `2.1.2`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
+当前 Windows 版本：`2.5.0`（单文件 EXE，无需安装；Android 版当前为 `2.5.0`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
 
 > 2.2.0 起 Windows 版改为单文件 EXE 分发，不再提供安装程序。首次运行会把内置运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，之后直接启动。HCL 自身的数据目录仍为 `%APPDATA%\HCL`；游戏目录固定为单文件 EXE 所在目录的 `.minecraft`。
 >

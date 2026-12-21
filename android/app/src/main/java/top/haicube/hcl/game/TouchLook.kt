@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 
-/** Camera-look callback shared by every control in the gameplay HUD. */
+/** Camera-look callback shared by the gameplay HUD controls that support look-dragging. */
 internal val LocalTouchLookDrag = compositionLocalOf<((Float, Float) -> Unit)?> { null }
 
 /**

@@ -6,11 +6,11 @@
 
 - **GitHub 仓库**：[Fengchunye/HaiCubeLauncher](https://github.com/Fengchunye/HaiCubeLauncher)
 - **GitHub Releases**：[Releases](https://github.com/Fengchunye/HaiCubeLauncher/releases)
-- **APK（2.1.2 正式版）**：[releases/HCL-2.1.2-android.apk](releases/HCL-2.1.2-android.apk)
+- **APK（2.5.0 正式版）**：[releases/HaiCubeLauncher-2.5.0-android.apk](releases/HaiCubeLauncher-2.5.0-android.apk)
 - **Windows 桌面版**：[desktop/](desktop/)（Compose Desktop + 共享 `android/engine/core`）
 - **Windows 当前版本**：`2.5.0`（单文件 EXE，无需安装）
 - **Android 桌面显示名**：`HaiCubeLauncher`
-- **包名 / 版本**：`top.haicube.hcl`，Android `2.1.2`（versionCode `54`）；Windows `2.5.0`（versionCode `58`）
+- **包名 / 版本**：`top.haicube.hcl`，Android `2.5.0`（versionCode `58`）；Windows `2.5.0`（versionCode `58`）
 - **许可证**：[GPL-3.0](LICENSE)
 - **系统要求**：Android 8.0+（minSdk 26），compileSdk / targetSdk 37
 
@@ -37,7 +37,7 @@ Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`�
 2.3.0 起，Windows 保留首页的手动导入，并自动识别 EXE 同目录 `.minecraft/versions` 中的实例；已导入的版本不会重复添加，从列表移除的版本不会再被自动重新导入（可再次手动导入）。移除系统托盘和隐藏到托盘功能，关闭主窗口即退出启动器；游戏启动后的启动器可见性只保留保持不变、最小化和关闭启动器。新增重复运行检测：再次启动 HCL 会把已有窗口恢复并前置，不再重复运行。旧设置中的“隐藏到托盘”迁移为“最小化”。
 
 2.4.0 起，Windows 首页实例行在设置按钮旁新增爱心收藏按钮；收藏的实例置顶显示，重启后保持收藏状态。实例设置的模组、资源包、光影包、存档分类新增对应“打开…文件夹”按钮、“粘贴剪贴板文件”按钮和 Ctrl+V 快捷键，可直接粘贴从资源管理器复制的文件或文件夹；同名文件会替换，同名文件夹会跳过。同时修复多实例并发启动时共用 natives 目录和游戏日志导致“创建库失败”的问题：每次启动使用独立的本地库临时目录，并按实例区分游戏日志。
-2.5.0 起，Windows 首页在收藏实例后会自动滚动到首行，并在收藏与未收藏实例之间显示“未收藏”分割线。Windows 分发文件名不再带版本号和平台后缀：公开单文件统一为 `HaiCubeLauncher.exe`，内部更新包为 `HaiCubeLauncher.zip`，版本信息仍由更新清单与 Release 标签区分。皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换按钮和“保存皮肤到本地”按钮；3D 预览改用深度缓冲渲染，修复披风角度下的皮肤穿透，并合并拖动渲染帧、拖动时降低分辨率，修复加载皮肤后的旋转卡顿。
+2.5.0 起，Windows 首页在收藏实例后会自动滚动到首行，并在收藏与未收藏实例之间显示“未收藏”分割线。Windows 分发文件名不再带版本号和平台后缀：公开单文件统一为 `HaiCubeLauncher.exe`，内部更新包为 `HaiCubeLauncher.zip`，版本信息仍由更新清单与 Release 标签区分。皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换按钮和“保存皮肤到本地”按钮；3D 预览改用深度缓冲渲染，修复披风角度下的皮肤穿透，并合并拖动渲染帧、拖动时降低分辨率，修复加载皮肤后的旋转卡顿。Android 同步至 2.5.0（versionCode 58），分发 APK 统一为不带版本号的 `HaiCubeLauncher.apk`；左下十字方向键和右侧功能面板的四个方向键只发送移动/方向输入，按住或滑动不再带动视角，其他支持拖视角的控件保持不变。
 
 Windows 2.0.12 起安装程序由 MSI 改为 EXE，应用和安装程序使用 HaiCubeLauncher 全称，安装时可选择创建桌面和开始菜单快捷方式。由于安装包格式和更新清单字段发生变化，2.0.11 及更早版本的内置更新器不能自动切换到新渠道，需要手动运行一次 2.0.12 或更新版安装程序；之后的版本可继续使用内置更新。数据目录仍为 `%APPDATA%\HCL`，已有账号和实例记录不会被改名清除。Android 应用在桌面上的显示名称也已改为 HaiCubeLauncher。
 
@@ -75,7 +75,7 @@ cd desktop
 - **账号**：账号管理页支持添加、切换、重命名、删除多个离线账号，以及通过 Microsoft 官方设备代码流程登录、切换和删除多个微软账号；游戏使用当前选中的账号启动。设备代码流程会自动复制一次性代码并打开 Microsoft 登录页。微软账号的 Minecraft 访问令牌和刷新令牌保存在 Android Keystore 加密存储中，启动时自动续期。登录后自动从 Minecraft 官方档案同步皮肤作为头像，已有账号缺少头像时也会在启动时补齐；手动选择皮肤或默认头像后不再自动覆盖，重新登录可恢复同步。账号头像为无圆角的方形皮肤头像，支持内层和外层（帽子）双层皮肤；外层头发仅向外延伸半格并按轮廓保留透明镂空，背景可见；无自定义皮肤的账号可选择史蒂夫或艾利克斯默认脸，并支持从皮肤文件截取头像和导出裁剪后的头像。
 - **下载**：Mojang 版本清单、Fabric/Forge/NeoForge 加载器版本、Modrinth 模组/材质/光影/整合包，以及通过 Millida 代理获取的 CurseForge 模组。搜索支持按游戏版本、加载器、分类与排序筛选；点击项目进入详情，按 Minecraft 版本折叠展示；点击版本后选择兼容实例或仅下载，整合包版本会自动下载并导入。整合包支持 Modrinth `.mrpack`、CurseForge manifest、MultiMC/Prism 和通用 ZIP（无版本信息时可选择现有实例或新建实例），支持文件选择/分享；下载或导入前会弹出实例名称对话框，默认使用整合包名称，遇到同名实例会警告且不会自动改名。
 - **下载源**：设置中可选“官方源”或“BMCLAPI 镜像”；镜像覆盖 Minecraft 版本清单、版本 JSON、客户端、依赖库、资源和 Fabric 元数据，失败时回退官方源。
-- **启动与触控**：支持运行时准备、游戏核心下载和缺失文件补齐；游戏内使用 MBE 风格的十字方向键、右侧动作十字格、键盘按钮、左右功能面板、自由光标/绝对/相对鼠标与自定义布局。F3/Tab 在世界内常驻、背包/暂停菜单中隐藏；Shift/Ctrl 与左右鼠标键等大；自由光标使用 Windows 风格箭头指针；视角模式下顶部栏、方向键、动作十字键、物品栏键、Tab/F3 和功能面板键按住时都可以用同一根手指拖动视角；背包/合成等光标模式下，按住左/右键并拖动同一根手指可移动光标。屏幕短按放置/使用、长按破坏（对实体短按攻击）。游戏结束后直接返回 HCL 首页；F3 调试屏幕的版本信息显示 HaiCubeLauncher。
+- **启动与触控**：支持运行时准备、游戏核心下载和缺失文件补齐；游戏内使用 MBE 风格的十字方向键、右侧动作十字格、键盘按钮、左右功能面板、自由光标/绝对/相对鼠标与自定义布局。F3/Tab 在世界内常驻、背包/暂停菜单中隐藏；Shift/Ctrl 与左右鼠标键等大；自由光标使用 Windows 风格箭头指针；视角模式下顶部栏、动作十字键、物品栏键、Tab/F3 和功能面板的非方向键控件按住时都可以用同一根手指拖动视角；左下十字方向键和右侧功能面板的四个方向键只发送移动/方向输入，按住或滑动不会拖动视角。背包/合成等光标模式下，按住左/右键并拖动同一根手指可移动光标。屏幕短按放置/使用、长按破坏（对实体短按攻击）。游戏结束后直接返回 HCL 首页；F3 调试屏幕的版本信息显示 HaiCubeLauncher。
 - **提示消息**：操作反馈在底部显示，位于首页启动胶囊上方，使用黑底白字。
 - **更新**：自动检查更新频率可选每次打开、每天、每周或每月；安装包优先从 GitHub Releases 下载，连接或读取超时后自动回退到更新服务器；支持手动检查、自动下载更新包（含后台定期检查）、更新后首次启动成功提示、SHA-256 校验和安装器，“更新说明”仅在检测到新版本后显示。
 - **状态**：服务器状态页展示在线状态、人数、延迟、版本和线路，支持单列/双列切换；列表由服务端热更新；支持添加/删除自定义服务器、配置显示名称和备注，并直接探测服务器状态。
@@ -106,7 +106,7 @@ cd android
 ./gradlew :runtime:assembleDebug # 引擎原生运行时模块
 ```
 
-产物位于 `android/app/build/outputs/apk/`。当前版本为 `2.1.2`（versionCode `54`）。
+产物位于 `android/app/build/outputs/apk/`。当前版本为 `2.5.0`（versionCode `58`）。
 
 注意：Windows 下项目路径包含非 ASCII 字符会导致 NDK/CMake 编译失败，构建引擎模块时请使用纯 ASCII 路径。
 
@@ -139,8 +139,8 @@ npm test
 
 ```bash
 npm run publish:android -- \
-  --apk releases/HCL-2.1.2-android.apk \
-  --version-code 54 --version-name 2.1.2 \
+  --apk releases/HaiCubeLauncher-2.5.0-android.apk \
+  --version-code 58 --version-name 2.5.0 \
   --notes "更新内容"
 ```
 

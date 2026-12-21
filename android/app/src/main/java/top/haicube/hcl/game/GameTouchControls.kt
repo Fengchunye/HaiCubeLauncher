@@ -81,10 +81,12 @@ import net.millida.launcher.ui.MouseMoveMode
  *    (and in the gameplay layout editor), hidden behind the cursor layer when
  *    an inventory or pause menu is open. The cursor is drawn by GameTouchArea
  *    as a Windows-style arrow in both absolute (CLICK) and relative (SLIDE)
- *    mouse modes. Every gameplay HUD control (top bar, D-pad, action cross,
- *    inventory strip, Tab/F3 and function-panel keys) also forwards finger
- *    drags to the camera while it is pressed, so it can be held while looking
- *    around. The held left/right mouse buttons in the cursor layer also move
+ *    mouse modes. Gameplay HUD controls (top bar, action cross, inventory
+ *    strip, Tab/F3 and non-arrow function-panel keys) also forward finger
+ *    drags to the camera while pressed, so they can be held while looking
+ *    around. The movement D-pad and the function panel's arrow keys are
+ *    movement/key-only controls and never forward touches to the camera.
+ *    The held left/right mouse buttons in the cursor layer also move
  *    the cursor with the same finger, which keeps drag-place operations usable
  *    in the inventory and crafting screens. A screen tap uses/places (tap on an entity attacks) and a long
  *    press attacks/breaks, matching the Bedrock touch scheme.
@@ -562,6 +564,7 @@ internal fun HclTouchControls(
                             editMode = editMode,
                             onDragBy = onDragBy,
                             onDragEnd = onDragEnd,
+                            dragLook = false,
                         ) {
                             MbeDpad(
                                 movement = movement,
@@ -890,8 +893,7 @@ internal fun HclTouchControls(
                             MbePanel.LEFT -> MbeLeftPanel(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
-                                    .padding(start = 8.dp, top = panelTop)
-                                    .lookDragObserver(),
+                                    .padding(start = 8.dp, top = panelTop),
                                 keySize = panelKeySize,
                                 sprintOn = sprintOn,
                                 onToggleSprint = { toggleSprint() },
@@ -903,8 +905,7 @@ internal fun HclTouchControls(
                             MbePanel.RIGHT -> MbeRightPanel(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(end = 8.dp, top = panelTop)
-                                    .lookDragObserver(),
+                                    .padding(end = 8.dp, top = panelTop),
                                 keySize = panelKeySize,
                                 sink = sink,
                                 onFocusInput = onFocusInput,
@@ -979,7 +980,8 @@ private fun TopBarButton(
  * turns the whole control into a drag handle (the control itself stops taking
  * input while editing). A white outline marks what can be dragged. Outside
  * edit mode the slot carries the shared drag-to-camera observer while the game
- * holds the pointer.
+ * holds the pointer, unless [dragLook] disables it (the movement D-pad is a
+ * movement-only control).
  */
 @Composable
 private fun TouchSlot(
@@ -993,6 +995,7 @@ private fun TouchSlot(
     onDragBy: (TouchItem, Float, Float) -> Unit,
     onDragEnd: () -> Unit,
     dragCursor: Boolean = false,
+    dragLook: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -1030,7 +1033,7 @@ private fun TouchSlot(
             .size(width, height)
             .then(editorModifier)
             .then(if (dragCursor) Modifier.cursorDragObserver() else Modifier)
-            .lookDragObserver(),
+            .then(if (dragLook) Modifier.lookDragObserver() else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content()

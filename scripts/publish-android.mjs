@@ -9,7 +9,8 @@
  *     --version-code 1 --version-name 1.0.0 --notes "首个版本"
  *
  * The manifest is served by GET /api/app/android and the APK by
- * /downloads/HCL-<versionName>-<versionCode>.apk.
+ * /downloads/HaiCubeLauncher.apk. The file name carries no version number;
+ * the version stays in the manifest and release tag.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -41,7 +42,7 @@ Required:
   --version-name <text>   Version name matching the APK (for example 1.0.0)
 
 Options:
-  --title <text>          Release title (default "HCL <versionName>")
+  --title <text>          Release title (default "HaiCubeLauncher <versionName>")
   --notes <text>          Release note; repeat for multiple notes
   --notes-file <path>     Read release notes from a UTF-8 text file (one per line)
   --min-version-code <n>  Optional minimum version allowed to update in-app
@@ -83,10 +84,6 @@ function parseArgs(argv) {
   return options;
 }
 
-function safeName(value) {
-  return String(value).replace(/[^0-9A-Za-z._-]/g, "-");
-}
-
 function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -126,7 +123,7 @@ function main() {
   const apk = readFileSync(apkPath);
   const sha256 = createHash("sha256").update(apk).digest("hex");
   mkdirSync(DOWNLOADS_DIR, { recursive: true });
-  const fileName = `HCL-${safeName(versionName)}-${versionCode}.apk`;
+  const fileName = "HaiCubeLauncher.apk";
   const target = path.join(DOWNLOADS_DIR, fileName);
   if (existsSync(target)) {
     try { chmodSync(target, 0o666); } catch {}
@@ -134,13 +131,13 @@ function main() {
   copyFileSync(apkPath, target);
   try { chmodSync(target, 0o666); } catch {}
   const githubApkUrl = String(options.githubApkUrl || "").trim()
-    || `https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v${encodeURIComponent(versionName)}/${encodeURIComponent(`HCL-${safeName(versionName)}-android.apk`)}`;
+    || `https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v${encodeURIComponent(versionName)}/HaiCubeLauncher.apk`;
 
   const manifest = {
     available: true,
     versionCode,
     versionName,
-    title: String(options.title || `HCL ${versionName}`).trim().slice(0, 120),
+    title: String(options.title || `HaiCubeLauncher ${versionName}`).trim().slice(0, 120),
     apkUrl: `/downloads/${fileName}`,
     sha256,
     size: apk.length,
