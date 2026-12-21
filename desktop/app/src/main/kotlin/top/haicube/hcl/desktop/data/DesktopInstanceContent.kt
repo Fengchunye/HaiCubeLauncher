@@ -27,11 +27,34 @@ enum class DesktopInstanceContentKind(
     val canImport: Boolean,
     val canToggle: Boolean,
     val acceptedExtensions: List<String>,
+    /** Folders copied from Explorer (unzipped packs or world saves) can be pasted directly. */
+    val canPasteDirectory: Boolean = false,
 ) {
     MOD("模组", "mods", canImport = true, canToggle = true, acceptedExtensions = listOf("jar", "zip")),
-    SHADER("光影", "shaderpacks", canImport = true, canToggle = true, acceptedExtensions = listOf("zip")),
-    RESOURCEPACK("资源包", "resourcepacks", canImport = true, canToggle = true, acceptedExtensions = listOf("zip")),
-    SAVE("存档", "saves", canImport = false, canToggle = false, acceptedExtensions = emptyList()),
+    SHADER(
+        "光影",
+        "shaderpacks",
+        canImport = true,
+        canToggle = true,
+        acceptedExtensions = listOf("zip"),
+        canPasteDirectory = true,
+    ),
+    RESOURCEPACK(
+        "资源包",
+        "resourcepacks",
+        canImport = true,
+        canToggle = true,
+        acceptedExtensions = listOf("zip"),
+        canPasteDirectory = true,
+    ),
+    SAVE(
+        "存档",
+        "saves",
+        canImport = false,
+        canToggle = false,
+        acceptedExtensions = emptyList(),
+        canPasteDirectory = true,
+    ),
 }
 
 data class DesktopInstanceContentItem(
@@ -50,6 +73,14 @@ data class DesktopInstanceContentItem(
             name
         }
 }
+
+data class DesktopInstanceContentPasteResult(
+    val added: List<String> = emptyList(),
+    val replaced: List<String> = emptyList(),
+    val skipped: List<String> = emptyList(),
+    val unsupported: List<String> = emptyList(),
+    val failed: List<String> = emptyList(),
+)
 
 object DesktopInstanceContentManager {
     const val DISABLED_SUFFIX = ".disabled"
@@ -487,6 +518,77 @@ object DesktopInstanceContentManager {
         }
         return name
     }
+
+    /**
+     * Pastes files or folders copied in Windows Explorer into the category folder.
+     * Same-name files keep the existing "add" behavior and are replaced. Existing
+     * folders are skipped so pasting a save never overwrites a world by accident.
+     */
+    fun paste(
+        instanceDir: File,
+        kind: DesktopInstanceContentKind,
+        sourceFiles: List<File>,
+    ): DesktopInstanceContentPasteResult {
+        val added = mutableListOf<String>()
+        val replaced = mutableListOf<String>()
+        val skipped = mutableListOf<String>()
+        val unsupported = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        val directory = directory(instanceDir, kind)
+        for (source in sourceFiles) {
+            val label = source.name.ifBlank { source.path }
+            try {
+                if (source.isFile) {
+                    if (!kind.canImport || !hasAcceptedExtension(kind, source.name)) {
+                        unsupported += label
+                        continue
+                    }
+                    val name = sanitizeName(source.name)
+                    val target = child(directory, name)
+                    val existed = target?.exists() == true
+                    import(instanceDir, kind, source)
+                    if (existed) replaced += name else added += name
+                } else if (source.isDirectory) {
+                    if (!kind.canPasteDirectory) {
+                        unsupported += label
+                        continue
+                    }
+                    val name = sanitizeName(source.name)
+                    val target = child(directory, name) ?: throw IOException("文件名无效")
+                    if (target.exists()) {
+                        skipped += label
+                        continue
+                    }
+                    val canonicalSource = source.canonicalFile
+                    val canonicalTarget = target.canonicalFile
+                    if (canonicalTarget.toPath().startsWith(canonicalSource.toPath())) {
+                        unsupported += label
+                        continue
+                    }
+                    val temp = File(directory, ".hcl-paste-${UUID.randomUUID()}.part")
+                    try {
+                        if (!source.copyRecursively(temp, overwrite = false)) {
+                            throw IOException("无法复制文件夹：$label")
+                        }
+                        if (!temp.renameTo(target)) throw IOException("无法保存文件夹：$name")
+                    } finally {
+                        if (temp.exists()) temp.deleteRecursively()
+                    }
+                    added += name
+                } else {
+                    unsupported += label
+                }
+            } catch (_: Exception) {
+                failed += label
+            }
+        }
+        return DesktopInstanceContentPasteResult(added, replaced, skipped, unsupported, failed)
+    }
+
+    private fun hasAcceptedExtension(
+        kind: DesktopInstanceContentKind,
+        name: String,
+    ): Boolean = name.substringAfterLast('.', "").lowercase() in kind.acceptedExtensions
 
     fun directory(instanceDir: File, kind: DesktopInstanceContentKind): File =
         File(instanceDir, kind.folder).apply { mkdirs() }

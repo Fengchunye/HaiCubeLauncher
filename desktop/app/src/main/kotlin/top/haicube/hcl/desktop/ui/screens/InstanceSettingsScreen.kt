@@ -3,6 +3,7 @@ package top.haicube.hcl.desktop.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Extension
@@ -59,10 +61,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -420,6 +431,8 @@ private fun InstanceContentPage(
     var selected by remember(instance.id, kind) { mutableStateOf<Set<String>>(emptySet()) }
     var pendingSingleDelete by remember(instance.id, kind) { mutableStateOf<DesktopInstanceContentItem?>(null) }
     var pendingBatchDelete by remember(instance.id, kind) { mutableStateOf(false) }
+    val contentFocusRequester = remember(instance.id, kind) { FocusRequester() }
+    val pasteChordHeld = remember(instance.id, kind) { booleanArrayOf(false) }
 
     LaunchedEffect(instance.id, kind, contentRevision) {
         loading = true
@@ -428,54 +441,114 @@ private fun InstanceContentPage(
         selected = selected.intersect(loaded.mapTo(HashSet()) { it.name })
         loading = false
     }
+    LaunchedEffect(instance.id, kind) {
+        runCatching { contentFocusRequester.requestFocus() }
+    }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(contentFocusRequester)
+            .onFocusChanged { if (!it.hasFocus) pasteChordHeld[0] = false }
+            .onPreviewKeyEvent { event ->
+                val pasteCombo = event.isCtrlPressed && event.key == Key.V
+                when {
+                    event.type == KeyEventType.KeyUp && event.key == Key.V -> {
+                        pasteChordHeld[0] = false
+                        false
+                    }
+                    event.type == KeyEventType.KeyDown && pasteCombo -> {
+                        if (!pasteChordHeld[0]) {
+                            pasteChordHeld[0] = true
+                            controller.pasteClipboardToInstanceContent(instance.id, kind)
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = "${kind.label} · ${contentItems.size} 项",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = kindHint(kind),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (!selectionMode) {
-                    TextButton(
-                        onClick = {
-                            selectionMode = true
-                            selected = emptySet()
-                        },
-                        enabled = contentItems.isNotEmpty(),
-                    ) {
-                        Text("多选")
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "${kind.label} · ${contentItems.size} 项",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = kindHint(kind),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    if (kind.canImport) {
+                    if (!selectionMode) {
                         TextButton(
                             onClick = {
-                                val source = chooseInstanceContentFile(
-                                    kind,
-                                    controller.contentDownloadDirectory(),
-                                )
-                                if (source != null) {
-                                    controller.importInstanceContent(instance.id, kind, source)
-                                }
+                                selectionMode = true
+                                selected = emptySet()
+                            },
+                            enabled = contentItems.isNotEmpty(),
+                        ) {
+                            Text("多选")
+                        }
+                    }
+                }
+                if (!selectionMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                controller.openInstanceContentFolder(instance.id, kind)
                             },
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("添加")
+                            Icon(
+                                Icons.Filled.FolderOpen,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("打开${kind.label}文件夹")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                controller.pasteClipboardToInstanceContent(instance.id, kind)
+                            },
+                        ) {
+                            Icon(
+                                Icons.Filled.ContentPaste,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("粘贴剪贴板文件")
+                        }
+                        if (kind.canImport) {
+                            TextButton(
+                                onClick = {
+                                    val source = chooseInstanceContentFile(
+                                        kind,
+                                        controller.contentDownloadDirectory(),
+                                    )
+                                    if (source != null) {
+                                        controller.importInstanceContent(instance.id, kind, source)
+                                    }
+                                },
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text("添加")
+                            }
                         }
                     }
                 }
@@ -1012,17 +1085,17 @@ private fun instanceSummary(instance: DesktopInstance): String {
 }
 
 private fun kindHint(kind: DesktopInstanceContentKind): String = when (kind) {
-    DesktopInstanceContentKind.MOD -> "开关可启用或禁用模组；支持添加 .jar / .zip"
-    DesktopInstanceContentKind.SHADER -> "支持添加 .zip 光影包；需要 Iris 或 OptiFine 生效"
-    DesktopInstanceContentKind.RESOURCEPACK -> "支持添加 .zip 资源包"
-    DesktopInstanceContentKind.SAVE -> "世界存档目录"
+    DesktopInstanceContentKind.MOD -> "可启用/禁用模组；支持添加 .jar / .zip；Ctrl+V 粘贴剪贴板文件"
+    DesktopInstanceContentKind.SHADER -> "支持 .zip 光影包和文件夹；Ctrl+V 粘贴；需要 Iris 或 OptiFine 生效"
+    DesktopInstanceContentKind.RESOURCEPACK -> "支持 .zip 资源包和文件夹；Ctrl+V 粘贴剪贴板文件"
+    DesktopInstanceContentKind.SAVE -> "世界存档目录；Ctrl+V 粘贴剪贴板中的存档文件夹"
 }
 
 private fun emptyContentHint(kind: DesktopInstanceContentKind): String = when (kind) {
-    DesktopInstanceContentKind.MOD -> "还没有模组文件，点击“添加”导入。"
-    DesktopInstanceContentKind.SHADER -> "还没有光影包，点击“添加”导入。"
-    DesktopInstanceContentKind.RESOURCEPACK -> "还没有资源包，点击“添加”导入。"
-    DesktopInstanceContentKind.SAVE -> "还没有世界存档。"
+    DesktopInstanceContentKind.MOD -> "还没有模组文件，点击“添加”或粘贴剪贴板文件。"
+    DesktopInstanceContentKind.SHADER -> "还没有光影包，点击“添加”或粘贴剪贴板文件。"
+    DesktopInstanceContentKind.RESOURCEPACK -> "还没有资源包，点击“添加”或粘贴剪贴板文件。"
+    DesktopInstanceContentKind.SAVE -> "还没有世界存档。可粘贴剪贴板中的存档文件夹（Ctrl+V）。"
 }
 
 private fun formatBytes(bytes: Long): String {

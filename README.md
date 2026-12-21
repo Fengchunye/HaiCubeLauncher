@@ -8,9 +8,9 @@
 - **GitHub Releases**：[Releases](https://github.com/Fengchunye/HaiCubeLauncher/releases)
 - **APK（2.1.2 正式版）**：[releases/HCL-2.1.2-android.apk](releases/HCL-2.1.2-android.apk)
 - **Windows 桌面版**：[desktop/](desktop/)（Compose Desktop + 共享 `android/engine/core`）
-- **Windows 当前版本**：`2.3.0`（单文件 EXE，无需安装）
+- **Windows 当前版本**：`2.4.0`（单文件 EXE，无需安装）
 - **Android 桌面显示名**：`HaiCubeLauncher`
-- **包名 / 版本**：`top.haicube.hcl`，Android `2.1.2`（versionCode `54`）；Windows `2.3.0`（versionCode `56`）
+- **包名 / 版本**：`top.haicube.hcl`，Android `2.1.2`（versionCode `54`）；Windows `2.4.0`（versionCode `57`）
 - **许可证**：[GPL-3.0](LICENSE)
 - **系统要求**：Android 8.0+（minSdk 26），compileSdk / targetSdk 37
 
@@ -18,13 +18,13 @@
 
 **HaiCubeLauncher** 是海立方 Minecraft 社的 Minecraft Java 版启动器。Android 版基于 Millida Launcher 的开源启动内核，Windows 桌面版使用 Compose Desktop 并复用同一启动内核。
 
-支持 Java 8/17/21/25 的 Vanilla、Fabric、Forge 与 NeoForge 实例（旧版本兼容性随版本而异），提供离线账号与 Microsoft 设备代码登录、官方皮肤（Windows 还支持披风切换）同步、实例内容管理、Mojang、Modrinth 与 CurseForge 资源下载，以及 `.mrpack`、CurseForge manifest、MultiMC/Prism 和通用 ZIP 整合包导入。两端支持按版本设置版本隔离（默认继承全局设置，未隔离版本共享游戏数据目录）；Windows 导入版本直接使用原 `versions/<版本>` 游戏目录，新建实例固定安装到 EXE 所在目录的 `.minecraft`。Windows 桌面版采用单文件 EXE 分发，自动识别 EXE 同目录 `.minecraft` 中的实例并保留手动导入；重复启动时前置已有窗口，关闭窗口即彻底退出。还提供独立二级页的 3D 皮肤管理、Microsoft 手臂模型自动识别、本地皮肤上传到 Microsoft 账号、Minecraft 游戏窗口启动状态和 2.0.15 起的免安装应用内更新。旧版 1.x（HCM）的数据不会迁移。
+支持 Java 8/17/21/25 的 Vanilla、Fabric、Forge 与 NeoForge 实例（旧版本兼容性随版本而异），提供离线账号与 Microsoft 设备代码登录、官方皮肤（Windows 还支持披风切换）同步、实例内容管理、Mojang、Modrinth 与 CurseForge 资源下载，以及 `.mrpack`、CurseForge manifest、MultiMC/Prism 和通用 ZIP 整合包导入。两端支持按版本设置版本隔离（默认继承全局设置，未隔离版本共享游戏数据目录）；Windows 导入版本直接使用原 `versions/<版本>` 游戏目录，新建实例固定安装到 EXE 所在目录的 `.minecraft`。Windows 桌面版采用单文件 EXE 分发，自动识别 EXE 同目录 `.minecraft` 中的实例并保留手动导入；首页可将实例收藏并置顶，实例内容分类支持打开对应文件夹和粘贴剪贴板文件；重复启动时前置已有窗口，关闭窗口即彻底退出。还提供独立二级页的 3D 皮肤管理、Microsoft 手臂模型自动识别、本地皮肤上传到 Microsoft 账号、Minecraft 游戏窗口启动状态和 2.0.15 起的免安装应用内更新。旧版 1.x（HCM）的数据不会迁移。
 
 开发与移植记录见 [docs/engine-port.md](docs/engine-port.md)，微软登录接入说明见 [docs/microsoft-login.md](docs/microsoft-login.md)。
 
 ## Windows 桌面版
 
-Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`。以单个 EXE 分发：首次运行将内置运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，之后直接启动；游戏目录固定为 EXE 所在目录的 `.minecraft`。界面使用白底圆形社徽、自绘标题栏与左侧竖排 dock，包含首页、账号、下载、状态与设置；支持离线账号与 Microsoft 设备代码登录（令牌由 Windows DPAPI 保护）、官方皮肤同步、实例管理，以及 Vanilla / Fabric / Forge / NeoForge 的 Minecraft 安装与启动。账号页提供二级皮肤管理页面，可直接拖动旋转模型、切换史蒂夫/艾利克斯手臂模型、导入 PNG 皮肤、恢复默认或同步官方皮肤；Microsoft 账号登录和同步时会自动读取官方手臂模型，导入的本地皮肤会同步到 Microsoft 账号（高清皮肤会等比缩小为 64×64/64×32 后上传），离线账号的本地皮肤仍只用于启动器头像与 3D 预览。Microsoft 账号的皮肤页还会显示已拥有的官方披风，可切换或卸下，并在 3D 预览中显示当前披风。首页将实例压缩为单行胶囊，并复刻 Android 版的右下角悬浮启动胶囊；点击实例行只选中当前版本，点击右侧齿轮图标进入实例设置页，实例不再区分来源；删除入口已移到实例设置。首页会自动识别 EXE 同目录 `.minecraft/versions` 中的实例（每 10 秒扫描一次），也保留“导入实例”的文件夹选择器与勾选多个版本功能；导入版本默认继承全局版本隔离设置，开启隔离时直接使用原 `versions/<版本>` 文件夹作为游戏数据目录，关闭时共用 EXE 同目录 `.minecraft` 中的游戏数据目录。新建实例固定安装到 EXE 同目录的 `.minecraft`。版本设置中可以单独选择版本隔离（跟随全局/开启/关闭）和游戏窗口启动状态（跟随全局/保持游戏设置/窗口化/最大化/全屏）。设置页按游戏、Java、管理、启动器、关于分类，Java 页提供运行时自动检测、手动导入 java.exe 与已检测版本列表，管理页提供数据目录信息与固定游戏目录显示；实例安装路径不再可配置。主窗口关闭即彻底退出进程；已移除系统托盘与隐藏到托盘功能。重复启动 HCL 时会恢复并前置已有窗口，不再产生第二个实例。标题栏和单文件 EXE 均使用 HaiCubeLauncher 全称；单文件启动器图标为白底圆形社徽；主窗口带 Windows 圆角、首次启动居中并记忆位置，启动器主窗口本身不提供最大化；Minecraft 游戏窗口的启动状态由全局/版本设置控制，F3 调试屏幕中的版本信息显示 HaiCubeLauncher。下载页提供 Mojang 版本、Fabric/Forge/NeoForge 加载器版本和 Modrinth 模组、材质、光影、整合包，可按关键词与条件筛选，项目图标去掉额外底色，详情页可选择实例安装或仅下载。程序会自动查找 Java 8/17/21/25，缺失时从 Adoptium 下载 Windows x64 Temurin JRE 并校验 SHA-256；下载源可选官方源或 BMCLAPI。游戏内存上限可在自动分配（本机物理内存约 1/4）或手动 1–16 GB 之间切换，设置页通过与 Android 相同的 HCL 更新服务检查 Windows 更新，并支持自动下载更新包与更新成功提示。
+Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`。以单个 EXE 分发：首次运行将内置运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，之后直接启动；游戏目录固定为 EXE 所在目录的 `.minecraft`。界面使用白底圆形社徽、自绘标题栏与左侧竖排 dock，包含首页、账号、下载、状态与设置；支持离线账号与 Microsoft 设备代码登录（令牌由 Windows DPAPI 保护）、官方皮肤同步、实例管理，以及 Vanilla / Fabric / Forge / NeoForge 的 Minecraft 安装与启动。账号页提供二级皮肤管理页面，可直接拖动旋转模型、切换史蒂夫/艾利克斯手臂模型、导入 PNG 皮肤、恢复默认或同步官方皮肤；Microsoft 账号登录和同步时会自动读取官方手臂模型，导入的本地皮肤会同步到 Microsoft 账号（高清皮肤会等比缩小为 64×64/64×32 后上传），离线账号的本地皮肤仍只用于启动器头像与 3D 预览。Microsoft 账号的皮肤页还会显示已拥有的官方披风，可切换或卸下，并在 3D 预览中显示当前披风。首页将实例压缩为单行胶囊，并复刻 Android 版的右下角悬浮启动胶囊；点击实例行只选中当前版本，点击右侧齿轮图标进入实例设置页，实例不再区分来源；删除入口已移到实例设置。实例行右侧齿轮按钮旁有爱心收藏按钮；收藏的实例以实心红心标记并置顶显示，收藏状态保存在实例记录中。首页会自动识别 EXE 同目录 `.minecraft/versions` 中的实例（每 10 秒扫描一次），也保留“导入实例”的文件夹选择器与勾选多个版本功能；导入版本默认继承全局版本隔离设置，开启隔离时直接使用原 `versions/<版本>` 文件夹作为游戏数据目录，关闭时共用 EXE 同目录 `.minecraft` 中的游戏数据目录。新建实例固定安装到 EXE 同目录的 `.minecraft`。版本设置中可以单独选择版本隔离（跟随全局/开启/关闭）和游戏窗口启动状态（跟随全局/保持游戏设置/窗口化/最大化/全屏）。实例设置的模组、资源包、光影包、存档分类提供“打开模组/资源包/光影/存档文件夹”和“粘贴剪贴板文件”按钮，也可按 Ctrl+V 粘贴；支持资源管理器复制的文件或文件夹，光影包和资源包可粘贴文件夹，存档可粘贴世界存档文件夹；同名文件会替换，同名文件夹会跳过。设置页按游戏、Java、管理、启动器、关于分类，Java 页提供运行时自动检测、手动导入 java.exe 与已检测版本列表，管理页提供数据目录信息与固定游戏目录显示；实例安装路径不再可配置。主窗口关闭即彻底退出进程；已移除系统托盘与隐藏到托盘功能。重复启动 HCL 时会恢复并前置已有窗口，不再产生第二个实例。标题栏和单文件 EXE 均使用 HaiCubeLauncher 全称；单文件启动器图标为白底圆形社徽；主窗口带 Windows 圆角、首次启动居中并记忆位置，启动器主窗口本身不提供最大化；Minecraft 游戏窗口的启动状态由全局/版本设置控制，F3 调试屏幕中的版本信息显示 HaiCubeLauncher。下载页提供 Mojang 版本、Fabric/Forge/NeoForge 加载器版本和 Modrinth 模组、材质、光影、整合包，可按关键词与条件筛选，项目图标去掉额外底色，详情页可选择实例安装或仅下载。程序会自动查找 Java 8/17/21/25，缺失时从 Adoptium 下载 Windows x64 Temurin JRE 并校验 SHA-256；下载源可选官方源或 BMCLAPI。游戏内存上限可在自动分配（本机物理内存约 1/4）或手动 1–16 GB 之间切换，设置页通过与 Android 相同的 HCL 更新服务检查 Windows 更新，并支持自动下载更新包与更新成功提示。
 
 2.1.0 起，实例设置页改为侧栏分类与整页滚动，模组/光影/资源包/存档支持多选、批量操作和快捷按钮，高级管理区分“从列表中删除”与“删除实例文件夹”；状态页支持添加/删除自定义服务器（地址、显示名称、备注，并探测在线、延迟、版本和人数）；下载页新增通过 Millida 代理获取的 CurseForge 模组，整合包支持 Modrinth `.mrpack`、CurseForge manifest、MultiMC/Prism 和通用 ZIP，支持拖入以及实例名称对话框与同名实例警告；更新支持自动下载更新包和更新后成功提示。首页删除入口已移除。主窗口关闭按钮默认隐藏到系统托盘，也可在设置中选择直接退出。
 
@@ -35,6 +35,8 @@ Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`�
 2.2.0 起，Windows 改为 PCL 风格单文件 EXE 分发，不再提供安装程序。游戏目录固定为单文件 EXE 所在目录的 `.minecraft`，设置里移除了实例安装路径。已有实例记录保留原路径，新建实例和未隔离实例的共享目录使用 EXE 同目录 `.minecraft`。
 
 2.3.0 起，Windows 保留首页的手动导入，并自动识别 EXE 同目录 `.minecraft/versions` 中的实例；已导入的版本不会重复添加，从列表移除的版本不会再被自动重新导入（可再次手动导入）。移除系统托盘和隐藏到托盘功能，关闭主窗口即退出启动器；游戏启动后的启动器可见性只保留保持不变、最小化和关闭启动器。新增重复运行检测：再次启动 HCL 会把已有窗口恢复并前置，不再重复运行。旧设置中的“隐藏到托盘”迁移为“最小化”。
+
+2.4.0 起，Windows 首页实例行在设置按钮旁新增爱心收藏按钮；收藏的实例置顶显示，重启后保持收藏状态。实例设置的模组、资源包、光影包、存档分类新增对应“打开…文件夹”按钮、“粘贴剪贴板文件”按钮和 Ctrl+V 快捷键，可直接粘贴从资源管理器复制的文件或文件夹；同名文件会替换，同名文件夹会跳过。
 
 Windows 2.0.12 起安装程序由 MSI 改为 EXE，应用和安装程序使用 HaiCubeLauncher 全称，安装时可选择创建桌面和开始菜单快捷方式。由于安装包格式和更新清单字段发生变化，2.0.11 及更早版本的内置更新器不能自动切换到新渠道，需要手动运行一次 2.0.12 或更新版安装程序；之后的版本可继续使用内置更新。数据目录仍为 `%APPDATA%\HCL`，已有账号和实例记录不会被改名清除。Android 应用在桌面上的显示名称也已改为 HaiCubeLauncher。
 
@@ -53,8 +55,8 @@ cd desktop
 .\gradlew.bat :app:createDistributable
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.3.0 `
-  -OutputExe .\dist\HaiCubeLauncher-2.3.0-windows-x64.exe
+  -Version 2.4.0 `
+  -OutputExe .\dist\HaiCubeLauncher-2.4.0-windows-x64.exe
 ```
 
 单文件启动器由 .NET Framework 4.x 引导器和内置 app image 组成；引导器首次运行会把运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，并将自己的所在目录通过 `HCL_DESKTOP_EXE_DIR` 传给 Java 程序。若仓库路径包含非 ASCII 字符，请先把相关源码复制到纯 ASCII 路径再打包；`jlink` / `jpackage` 在 Windows 上无法正确处理这种输出路径。
@@ -145,9 +147,9 @@ npm run publish:android -- \
 
 ```bash
 npm run publish:windows -- \
-  --exe desktop/dist/HaiCubeLauncher-2.3.0-windows-x64.exe \
-  --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.3.0-windows-x64-portable.zip \
-  --version-code 56 --version-name 2.3.0 \
+  --exe desktop/dist/HaiCubeLauncher-2.4.0-windows-x64.exe \
+  --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher-2.4.0-windows-x64-portable.zip \
+  --version-code 57 --version-name 2.4.0 \
   --notes "更新内容"
 ```
 

@@ -60,6 +60,8 @@ data class DesktopInstance(
     val windowMode: GameWindowMode? = null,
     /** Per-version Java override; blank inherits [DesktopSettings.javaPath]. */
     val javaPath: String = "",
+    /** Favorite instances are shown first on the home page. */
+    val favorite: Boolean = false,
 )
 
 @Serializable

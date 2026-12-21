@@ -2,6 +2,7 @@ package top.haicube.hcl.desktop
 
 import java.awt.Desktop
 import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.io.IOException
@@ -53,6 +54,7 @@ import top.haicube.hcl.desktop.data.DesktopInstance
 import top.haicube.hcl.desktop.data.DesktopInstanceContentItem
 import top.haicube.hcl.desktop.data.DesktopInstanceContentKind
 import top.haicube.hcl.desktop.data.DesktopInstanceContentManager
+import top.haicube.hcl.desktop.data.DesktopInstanceContentPasteResult
 import top.haicube.hcl.desktop.data.DesktopModrinthFile
 import top.haicube.hcl.desktop.data.DesktopModpackArchiveReader
 import top.haicube.hcl.desktop.data.DesktopModpackContentInstaller
@@ -159,8 +161,8 @@ data class DesktopCapeState(
 }
 
 object DesktopBuildInfo {
-    const val VERSION = "2.3.0"
-    const val VERSION_CODE = 56
+    const val VERSION = "2.4.0"
+    const val VERSION_CODE = 57
     const val MICROSOFT_CLIENT_ID = "b9255dfc-01d9-45a9-8f57-d6d37d9aa58e"
     const val DEFAULT_SERVER_URL = "https://hcl.fengchunye.top"
 
@@ -198,6 +200,7 @@ class LauncherController(
     private var updateCheckSuppressedUntil = 0L
     private val modpackReader = DesktopModpackArchiveReader()
     private var modpackJob: Job? = null
+    private var contentPasteJob: Job? = null
     private var autoImportJob: Job? = null
     private var pendingModpack: PendingDesktopModpack? = null
     private var modpackPromptId = 0L
@@ -321,6 +324,81 @@ class LauncherController(
             } catch (error: Exception) {
                 notify("添加失败：${error.message ?: "未知错误"}")
             }
+        }
+    }
+
+    /**
+     * Pastes files/folders copied in Windows Explorer into the current instance
+     * content folder. File lists use the standard CF_HDROP -> javaFileListFlavor
+     * bridge, so folders (such as world saves) are supported as well as archives.
+     */
+    fun pasteClipboardToInstanceContent(
+        instanceId: String,
+        kind: DesktopInstanceContentKind,
+    ) {
+        if (contentPasteJob?.isActive == true) {
+            notify("正在粘贴，请稍候")
+            return
+        }
+        contentPasteJob = scope.launch {
+            try {
+                val sourceFiles = withContext(Dispatchers.IO) { readClipboardFiles() }
+                if (sourceFiles.isEmpty()) {
+                    notify("剪贴板中没有可粘贴的文件")
+                    return@launch
+                }
+                val result = withContext(Dispatchers.IO) {
+                    val instance = instances.value.firstOrNull { it.id == instanceId }
+                        ?: throw IOException("实例不存在")
+                    DesktopInstanceContentManager.paste(
+                        store.ensureGameDataDir(instance, settings.value),
+                        kind,
+                        sourceFiles,
+                    )
+                }
+                val changed = result.added.size + result.replaced.size
+                notify(contentPasteMessage(kind, result))
+                if (changed > 0) contentRevision.value += 1
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                notify("粘贴失败：${error.message ?: "未知错误"}")
+            }
+        }
+    }
+
+    private fun readClipboardFiles(): List<File> {
+        val contents = Toolkit.getDefaultToolkit().systemClipboard.getContents(null)
+            ?: return emptyList()
+        if (!contents.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return emptyList()
+        @Suppress("UNCHECKED_CAST")
+        val files = contents.getTransferData(DataFlavor.javaFileListFlavor) as? List<File>
+            ?: return emptyList()
+        return files.filter { it.exists() }.distinctBy { it.absolutePath }
+    }
+
+    private fun contentPasteMessage(
+        kind: DesktopInstanceContentKind,
+        result: DesktopInstanceContentPasteResult,
+    ): String {
+        val changed = result.added.size + result.replaced.size
+        if (changed == 0) {
+            return when {
+                result.skipped.isNotEmpty() -> "未粘贴：${kind.label}中已存在同名文件夹"
+                result.failed.isNotEmpty() -> "粘贴${kind.label}失败"
+                else -> "剪贴板中没有可粘贴的${kind.label}内容"
+            }
+        }
+        val details = buildList {
+            if (result.replaced.isNotEmpty()) add("替换 ${result.replaced.size} 个同名文件")
+            if (result.skipped.isNotEmpty()) add("跳过 ${result.skipped.size} 个已存在文件夹")
+            if (result.unsupported.isNotEmpty()) add("忽略 ${result.unsupported.size} 个不支持的项目")
+            if (result.failed.isNotEmpty()) add("失败 ${result.failed.size} 个")
+        }
+        return if (details.isEmpty()) {
+            "已粘贴 ${changed} 个${kind.label}"
+        } else {
+            "已粘贴 ${changed} 个${kind.label}（${details.joinToString("，")}）"
         }
     }
 
@@ -464,15 +542,22 @@ class LauncherController(
     }
 
     fun openInstanceSavesFolder(instanceId: String) {
+        openInstanceContentFolder(instanceId, DesktopInstanceContentKind.SAVE)
+    }
+
+    fun openInstanceContentFolder(
+        instanceId: String,
+        kind: DesktopInstanceContentKind,
+    ) {
         val instance = instances.value.firstOrNull { it.id == instanceId } ?: return
         runCatching {
-            val directory = File(
+            val directory = DesktopInstanceContentManager.directory(
                 store.ensureGameDataDir(instance, settings.value),
-                "saves",
-            ).also { it.mkdirs() }
+                kind,
+            )
             Desktop.getDesktop().open(directory)
         }.onFailure {
-            notify("无法打开存档文件夹：${it.message ?: "未知错误"}")
+            notify("无法打开${kind.label}文件夹：${it.message ?: "未知错误"}")
         }
     }
 
@@ -1125,6 +1210,16 @@ class LauncherController(
     fun selectInstance(id: String) {
         if (instances.value.none { it.id == id }) return
         updateSettings { it.copy(selectedInstanceId = id) }
+    }
+
+    fun toggleInstanceFavorite(id: String) {
+        val current = instances.value.firstOrNull { it.id == id } ?: return
+        val next = instances.value.map {
+            if (it.id == id) it.copy(favorite = !current.favorite) else it
+        }
+        instances.value = next
+        store.saveInstances(next)
+        notify(if (current.favorite) "已取消收藏：${current.name}" else "已收藏：${current.name}")
     }
 
     fun setInstanceIsolation(id: String, isolated: Boolean?) {

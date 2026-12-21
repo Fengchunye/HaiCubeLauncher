@@ -25,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -33,6 +35,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -82,8 +86,9 @@ fun HomeScreen(
     var showNewInstance by remember { mutableStateOf(false) }
     var importInstallation by remember { mutableStateOf<MinecraftInstallation?>(null) }
     var settingsInstanceId by remember { mutableStateOf<String?>(null) }
+    val orderedInstances = instances.sortedByDescending { it.favorite }
     val selectedInstance = instances.firstOrNull { it.id == settings.selectedInstanceId }
-        ?: instances.firstOrNull()
+        ?: orderedInstances.firstOrNull()
 
     fun pickMinecraftFolder(startDirectory: File?) {
         val folder = chooseMinecraftDirectory(startDirectory) ?: return
@@ -206,11 +211,12 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 88.dp),
                 ) {
-                    items(instances, key = { it.id }) { instance ->
+                    items(orderedInstances, key = { it.id }) { instance ->
                         InstanceCapsuleRow(
                             instance = instance,
                             selected = instance.id == selectedInstance?.id,
                             onSelect = { controller.selectInstance(instance.id) },
+                            onToggleFavorite = { controller.toggleInstanceFavorite(instance.id) },
                             onOpenSettings = {
                                 controller.selectInstance(instance.id)
                                 settingsInstanceId = instance.id
@@ -222,7 +228,7 @@ fun HomeScreen(
         }
         if (instances.isNotEmpty()) {
             LaunchCapsule(
-                instances = instances,
+                instances = orderedInstances,
                 selected = selectedInstance,
                 onSelect = { controller.selectInstance(it) },
                 onLaunch = {
@@ -317,6 +323,7 @@ private fun InstanceCapsuleRow(
     instance: DesktopInstance,
     selected: Boolean,
     onSelect: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Surface(
@@ -371,6 +378,20 @@ private fun InstanceCapsuleRow(
             }
             Spacer(Modifier.width(2.dp))
             CompactIconButton(
+                onClick = onToggleFavorite,
+                icon = if (instance.favorite) {
+                    Icons.Filled.Favorite
+                } else {
+                    Icons.Filled.FavoriteBorder
+                },
+                description = if (instance.favorite) "取消收藏" else "收藏实例",
+                tint = if (instance.favorite) {
+                    Color(0xFFE25268)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+            CompactIconButton(
                 onClick = onOpenSettings,
                 icon = Icons.Filled.Settings,
                 description = "实例设置",
@@ -384,6 +405,7 @@ private fun CompactIconButton(
     onClick: () -> Unit,
     icon: ImageVector,
     description: String,
+    tint: Color? = null,
 ) {
     IconButton(
         onClick = onClick,
@@ -392,6 +414,7 @@ private fun CompactIconButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
+            tint = tint ?: LocalContentColor.current,
             modifier = Modifier.size(18.dp),
         )
     }
