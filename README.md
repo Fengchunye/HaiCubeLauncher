@@ -6,11 +6,11 @@
 
 - **GitHub 仓库**：[Fengchunye/HaiCubeLauncher](https://github.com/Fengchunye/HaiCubeLauncher)
 - **GitHub Releases**：[Releases](https://github.com/Fengchunye/HaiCubeLauncher/releases)
-- **APK（2.5.0 正式版）**：[releases/HaiCubeLauncher-2.5.0-android.apk](releases/HaiCubeLauncher-2.5.0-android.apk)
+- **APK（2.5.1 正式版）**：[releases/HaiCubeLauncher-2.5.1-android.apk](releases/HaiCubeLauncher-2.5.1-android.apk)
 - **Windows 桌面版**：[desktop/](desktop/)（Compose Desktop + 共享 `android/engine/core`）
-- **Windows 当前版本**：`2.5.0`（单文件 EXE，无需安装）
+- **Windows 当前版本**：`2.5.1`（单文件 EXE，无需安装）
 - **Android 桌面显示名**：`HaiCubeLauncher`
-- **包名 / 版本**：`top.haicube.hcl`，Android `2.5.0`（versionCode `58`）；Windows `2.5.0`（versionCode `58`）
+- **包名 / 版本**：`top.haicube.hcl`，Android `2.5.1`（versionCode `59`）；Windows `2.5.1`（versionCode `59`）
 - **许可证**：[GPL-3.0](LICENSE)
 - **系统要求**：Android 8.0+（minSdk 26），compileSdk / targetSdk 37
 
@@ -38,6 +38,7 @@ Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`�
 
 2.4.0 起，Windows 首页实例行在设置按钮旁新增爱心收藏按钮；收藏的实例置顶显示，重启后保持收藏状态。实例设置的模组、资源包、光影包、存档分类新增对应“打开…文件夹”按钮、“粘贴剪贴板文件”按钮和 Ctrl+V 快捷键，可直接粘贴从资源管理器复制的文件或文件夹；同名文件会替换，同名文件夹会跳过。同时修复多实例并发启动时共用 natives 目录和游戏日志导致“创建库失败”的问题：每次启动使用独立的本地库临时目录，并按实例区分游戏日志。
 2.5.0 起，Windows 首页在收藏实例后会自动滚动到首行，并在收藏与未收藏实例之间显示“未收藏”分割线。Windows 分发文件名不再带版本号和平台后缀：公开单文件统一为 `HaiCubeLauncher.exe`，内部更新包为 `HaiCubeLauncher.zip`，版本信息仍由更新清单与 Release 标签区分。皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换按钮和“保存皮肤到本地”按钮；3D 预览改用深度缓冲渲染，修复披风角度下的皮肤穿透，并合并拖动渲染帧、拖动时降低分辨率，修复加载皮肤后的旋转卡顿。Android 同步至 2.5.0（versionCode 58），分发 APK 统一为不带版本号的 `HaiCubeLauncher.apk`；左下十字方向键和右侧功能面板的四个方向键只发送移动/方向输入，按住或滑动不再带动视角，其他支持拖视角的控件保持不变。
+2.5.1 起，Windows 首页在本次启动器会话中有 Minecraft 实例运行时，会在启动胶囊左侧显示圆形电源按钮；点击立即强制结束所有由启动器启动且仍在运行的 Minecraft 实例（包括子进程），并抑制被主动结束实例的异常退出提示。Android 同步版本号为 2.5.1（versionCode 59）。
 
 Windows 2.0.12 起安装程序由 MSI 改为 EXE，应用和安装程序使用 HaiCubeLauncher 全称，安装时可选择创建桌面和开始菜单快捷方式。由于安装包格式和更新清单字段发生变化，2.0.11 及更早版本的内置更新器不能自动切换到新渠道，需要手动运行一次 2.0.12 或更新版安装程序；之后的版本可继续使用内置更新。数据目录仍为 `%APPDATA%\HCL`，已有账号和实例记录不会被改名清除。Android 应用在桌面上的显示名称也已改为 HaiCubeLauncher。
 
@@ -56,7 +57,7 @@ cd desktop
 .\gradlew.bat :app:createDistributable
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.5.0 `
+  -Version 2.5.1 `
   -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
@@ -106,7 +107,7 @@ cd android
 ./gradlew :runtime:assembleDebug # 引擎原生运行时模块
 ```
 
-产物位于 `android/app/build/outputs/apk/`。当前版本为 `2.5.0`（versionCode `58`）。
+产物位于 `android/app/build/outputs/apk/`。当前版本为 `2.5.1`（versionCode `59`）。
 
 注意：Windows 下项目路径包含非 ASCII 字符会导致 NDK/CMake 编译失败，构建引擎模块时请使用纯 ASCII 路径。
 
@@ -139,8 +140,8 @@ npm test
 
 ```bash
 npm run publish:android -- \
-  --apk releases/HaiCubeLauncher-2.5.0-android.apk \
-  --version-code 58 --version-name 2.5.0 \
+  --apk releases/HaiCubeLauncher-2.5.1-android.apk \
+  --version-code 59 --version-name 2.5.1 \
   --notes "更新内容"
 ```
 
@@ -150,7 +151,7 @@ npm run publish:android -- \
 npm run publish:windows -- \
   --exe desktop/dist/HaiCubeLauncher.exe \
   --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
-  --version-code 58 --version-name 2.5.0 \
+  --version-code 59 --version-name 2.5.1 \
   --notes "更新内容"
 ```
 

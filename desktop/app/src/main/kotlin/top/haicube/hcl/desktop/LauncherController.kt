@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -84,6 +85,7 @@ import top.haicube.hcl.desktop.game.MicrosoftSkinService
 import top.haicube.hcl.desktop.game.MinecraftInstallation
 import top.haicube.hcl.desktop.game.MinecraftInstallationScanner
 import top.haicube.hcl.desktop.game.MinecraftProfile
+import top.haicube.hcl.desktop.game.RunningGameTracker
 import top.haicube.hcl.desktop.update.WindowsUpdater
 
 data class DesktopMicrosoftLoginState(
@@ -161,8 +163,8 @@ data class DesktopCapeState(
 }
 
 object DesktopBuildInfo {
-    const val VERSION = "2.5.0"
-    const val VERSION_CODE = 58
+    const val VERSION = "2.5.1"
+    const val VERSION_CODE = 59
     const val MICROSOFT_CLIENT_ID = "b9255dfc-01d9-45a9-8f57-d6d37d9aa58e"
     const val DEFAULT_SERVER_URL = "https://hcl.fengchunye.top"
 
@@ -189,6 +191,7 @@ class LauncherController(
     private val skinService = MicrosoftSkinService(store)
     private val javaManager = JavaRuntimeManager(store)
     private val gameLauncher = GameLauncher(store, javaManager)
+    private val runningGames = RunningGameTracker()
     private val updater = WindowsUpdater(store)
     private val refreshLock = Mutex()
     private val skinSyncs = mutableSetOf<String>()
@@ -214,6 +217,8 @@ class LauncherController(
     val modpackProgress = MutableStateFlow<DesktopModpackProgress?>(null)
     val update = MutableStateFlow(DesktopUpdateState())
     val skinRevision = MutableStateFlow(0L)
+    /** Number of Minecraft processes launched during this launcher session. */
+    val runningGameCount: StateFlow<Int> = runningGames.count
     val capeStates = MutableStateFlow<Map<String, DesktopCapeState>>(emptyMap())
     val contentRevision = MutableStateFlow(0L)
     val updateSuccessVisible = MutableStateFlow(false)
@@ -2103,13 +2108,18 @@ class LauncherController(
                 val result = gameLauncher.launch(instance, session, settings.value) { stage, fraction ->
                     operation.value = operation.value?.copy(stage = stage, progress = fraction)
                 }
+                val process = result.process
+                runningGames.register(process, instance.name)
                 markInstalled(instance.id, result.versionId)
                 operation.value = null
                 notify("已启动 ${instance.name}")
                 gameLaunched.tryEmit(Unit)
                 scope.launch {
-                    val code = withContext(Dispatchers.IO) { runCatching { result.process.waitFor() }.getOrNull() }
-                    if (code != null && code != 0) notify("Minecraft 异常退出（代码 $code）")
+                    val code = withContext(Dispatchers.IO) { runCatching { process.waitFor() }.getOrNull() }
+                    val stoppedByUser = runningGames.markExited(process)
+                    if (!stoppedByUser && code != null && code != 0) {
+                        notify("Minecraft 异常退出（代码 $code）")
+                    }
                     gameExited.tryEmit(Unit)
                 }
             } catch (cancelled: CancellationException) {
@@ -2136,6 +2146,16 @@ class LauncherController(
         operation.value = null
         job.cancel()
         notify("已取消启动")
+    }
+
+    /** Forcibly ends every Minecraft process started during this session. */
+    fun stopAllRunningGames() {
+        val count = runningGames.stopAll()
+        if (count == 0) {
+            notify("没有正在运行的 Minecraft 实例")
+        } else {
+            notify("已结束 $count 个运行中的 Minecraft 实例")
+        }
     }
 
     fun dismissOperationError() {

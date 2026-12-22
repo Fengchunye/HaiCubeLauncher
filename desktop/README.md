@@ -2,7 +2,7 @@
 
 HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自绘标题栏和左侧固定竖排 dock。Minecraft 安装、加载器安装、Java 运行时管理、账号逻辑和启动内核复用 [`android/engine/core`](../android/engine/core)，桌面层只负责 Windows 进程、原生 DLL、DPAPI 凭据存储和界面。
 
-当前 Windows 版本：`2.5.0`（单文件 EXE，无需安装；Android 版当前为 `2.5.0`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
+当前 Windows 版本：`2.5.1`（单文件 EXE，无需安装；Android 版当前为 `2.5.1`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
 
 > 2.2.0 起 Windows 版改为单文件 EXE 分发，不再提供安装程序。首次运行会把内置运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，之后直接启动。HCL 自身的数据目录仍为 `%APPDATA%\HCL`；游戏目录固定为单文件 EXE 所在目录的 `.minecraft`。
 >
@@ -15,6 +15,8 @@ HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自�
 > 2.4.0 同时修复多实例并行启动：每次启动使用独立的本地库临时目录，并按实例区分游戏日志，避免第二个实例覆盖第一个实例的 natives 而出现“创建库失败”。
 >
 > 2.5.0 起，Windows 分发统一为不带版本号的 `HaiCubeLauncher.exe`（内部更新包 `HaiCubeLauncher.zip`）。皮肤管理新增显示披风开关、2D 展开图 / 3D 预览切换和保存皮肤到本地；3D 渲染改为深度缓冲，修复披风穿透与拖动卡顿。
+>
+> 2.5.1 起，只要本次启动器会话中有 Minecraft 实例运行，首页启动胶囊左侧就会显示圆形电源按钮；点击立即结束全部运行中的游戏实例及其子进程，不会把主动停止报为异常退出。
 
 ## 功能
 
@@ -24,7 +26,7 @@ HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自�
 - **多实例并行**：支持同时运行多个实例。每次启动会创建独立的 `runtimes/natives-<uuid>` 本地库临时目录，并把版本参数中的 `natives_directory` 以及 JNA、LWJGL、Netty 的临时目录绑定到该目录；游戏退出后自动删除。HCL 游戏日志按实例写入 `logs/hcl-game-<实例ID>.log`，不再共用 `hcl-game.log`。
 - **左侧 dock**：首页、账号、下载、状态、设置五页，底部显示当前账号。
 - **界面动画与兼容性**：主页面、设置分类和实例分类切换使用淡入滑动动画，可在设置 → 启动器 → 外观中关闭“界面切换动画”。游戏正常退出（退出码 0）不再弹出退出码提示；从 FCL 等第三方启动器导入、版本描述缺少客户端下载信息的实例，会优先使用本地已有的合并客户端 jar。 
-- **首页**：账号概览、压缩为单行的实例胶囊列表、新建实例、导入实例、右下角悬浮启动胶囊（复刻 Android 版）和实例设置入口；操作进度显示在右上角，提示显示在底部。实例行在一行内显示名称、Minecraft 版本与加载器，带“当前”标记、爱心收藏按钮和齿轮设置按钮；点击实例行只选中当前版本，点击齿轮图标进入实例设置，点击爱心可在不改当前选择的情况下收藏或取消收藏；收藏的实例置顶，删除入口已移到实例设置。启动胶囊可点击“启动”运行当前版本，右侧箭头用于切换实例；首次启动会自动安装游戏文件。首页自动识别 EXE 同目录 `.minecraft/versions` 中的实例，同时保留手动导入：导入会先打开文件夹选择器，读取所选 `.minecraft`、其上级目录或 `versions` 文件夹，解析 `versions/<版本>/<版本>.json` 并识别原版 / Fabric / Forge / NeoForge 和基础 Minecraft 版本；导入对话框支持逐项复选框、全选和清空，可一次导入多个版本。导入和自动识别的实例默认继承全局版本隔离设置：开启隔离时直接使用原有 `versions/<版本>` 文件夹（模组、配置、存档、options.txt 等）作为游戏目录，关闭时使用共享游戏目录；与其他实例统一显示和管理，不再展示“导入”标记。新建实例的版本文件、依赖库和资源安装到 EXE 同目录的 `.minecraft`，隔离数据目录位于该 `.minecraft` 下 `versions/` 中。
+- **首页**：账号概览、压缩为单行的实例胶囊列表、新建实例、导入实例、右下角悬浮启动胶囊（复刻 Android 版）和实例设置入口；操作进度显示在右上角，提示显示在底部。实例行在一行内显示名称、Minecraft 版本与加载器，带“当前”标记、爱心收藏按钮和齿轮设置按钮；点击实例行只选中当前版本，点击齿轮图标进入实例设置，点击爱心可在不改当前选择的情况下收藏或取消收藏；收藏的实例置顶，删除入口已移到实例设置。启动胶囊可点击“启动”运行当前版本，右侧箭头用于切换实例；首次启动会自动安装游戏文件。本次启动器会话中有 Minecraft 实例运行时，启动胶囊左侧显示圆形电源按钮；点击立即强制结束所有运行中的实例及其子进程，并抑制主动结束实例的异常退出提示。首页自动识别 EXE 同目录 `.minecraft/versions` 中的实例，同时保留手动导入：导入会先打开文件夹选择器，读取所选 `.minecraft`、其上级目录或 `versions` 文件夹，解析 `versions/<版本>/<版本>.json` 并识别原版 / Fabric / Forge / NeoForge 和基础 Minecraft 版本；导入对话框支持逐项复选框、全选和清空，可一次导入多个版本。导入和自动识别的实例默认继承全局版本隔离设置：开启隔离时直接使用原有 `versions/<版本>` 文件夹（模组、配置、存档、options.txt 等）作为游戏目录，关闭时使用共享游戏目录；与其他实例统一显示和管理，不再展示“导入”标记。新建实例的版本文件、依赖库和资源安装到 EXE 同目录的 `.minecraft`，隔离数据目录位于该 `.minecraft` 下 `versions/` 中。
 - **实例设置**：顶部分类包括概览、游戏设置、模组、资源包、光影包、存档和高级管理，内容区整页滚动。概览显示核心状态、启动次数、启动/安装按钮以及打开实例/存档文件夹快捷方式；游戏设置可覆盖版本隔离、游戏窗口、游戏 Java（跟随全局或指定运行时）以及版本设置；内容页显示模组、资源包、光影包和存档的真实图标，支持启用/禁用（`.disabled` 后缀）、添加、删除、多选与快捷操作。四个内容分类顶部提供“打开模组/资源包/光影/存档文件夹”与“粘贴剪贴板文件”按钮：模组可粘贴 `.jar`/`.zip` 文件，资源包和光影包还可粘贴文件夹，存档可粘贴世界存档文件夹；同名文件会替换，同名文件夹会跳过并提示。内容页获得焦点后可用 Ctrl+V 执行与粘贴按钮相同的操作。开启隔离时导入版本使用原 `versions/<版本>`，新建实例使用 `.minecraft` 下 `versions/<数据文件夹>`；关闭时未隔离实例共用 EXE 同目录 `.minecraft` 中的游戏数据目录。高级管理提供“从列表中删除”（仅移除记录、保留文件）与“删除实例文件夹”（删除隔离数据目录与版本核心文件夹，点击前显示警告；共享数据目录不删除）。
 - **账号与皮肤**：添加、切换、删除离线账号；Microsoft 官方设备代码登录（自动复制一次性代码并打开 `https://www.microsoft.com/link`）；登录后自动从 Minecraft 官方档案同步皮肤和手臂模型类型（纤细/经典）。账号头像为无圆角的方形皮肤头像。皮肤管理位于账号页的二级页面，披风列表只在该页面打开时请求：按住模型拖动旋转，可切换史蒂夫/艾利克斯手臂模型、导入 PNG 皮肤、恢复默认皮肤或重新同步官方皮肤；Microsoft 账号的官方皮肤会自动同步手臂模型，导入本地皮肤并确认后会同步到该 Microsoft 账号（128/256 高清皮肤会等比缩小为 64×64/64×32 后上传），也可以在皮肤页手动重新上传本地皮肤。离线账号的本地皮肤仅用于 HCL 内的头像与 3D 预览，不会写入游戏；游戏内正版皮肤以 Microsoft 账号档案为准。Microsoft 访问令牌和刷新令牌使用当前 Windows 用户的 DPAPI 加密保存（`%APPDATA%\HCL\desktop\secrets`），启动前自动校验和续期。Microsoft 账号的皮肤页还会显示已拥有的官方披风，可切换或卸下，并在 3D 预览中显示当前披风。皮肤预览支持“显示披风”开关、“2D 展开图 / 3D 预览”切换和“保存皮肤到本地”按钮；3D 预览使用深度缓冲修复披风角度下的皮肤穿透，拖动帧会合并并临时降低渲染分辨率，拖动结束后恢复全分辨率。
 - **任务控制**：进行中的游戏启动/安装、更新检查、更新下载与准备、资源下载和本地整合包导入都可在进度卡片或对话框中点 X 取消；更新弹窗的 X 只关闭弹窗，后台下载可在设置页继续查看和取消。
@@ -89,7 +91,7 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 ```powershell
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.5.0 `
+  -Version 2.5.1 `
   -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
@@ -153,3 +155,4 @@ desktop/capes/                                  官方披风纹理缓存
 - 2.3.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 EXE 2.3.0（118,967,808 bytes，SHA-256 `1acc6ee97aba21c00343ca8be416d094c8be968157608e7ea0c06c2fd3a9b9a0`）构建通过。在独立 `HCL_DESKTOP_HOME` / `HCL_DESKTOP_EXE_DIR` 环境中启动单文件 EXE：自动导入 `.minecraft/versions` 的两个测试版本，运行期间新增的第三个版本在下一轮扫描（10 秒内）被识别，重启后不重复；从列表移除并写入 `ignoredAutoImportVersions` 的版本不会被自动重新导入；旧设置 `launcherVisibility = hide` 迁移为 `minimize`。单实例验证：最小化已有窗口后再次启动，第二个包装器和引擎进程均退出、已有窗口恢复且成为前台窗口，PID 文件保持不变；关闭测试窗口后引擎及其 jpackage 父进程全部退出。单文件引导器改为原生 `CreateProcessW` 启动子进程，避免 .NET Framework 在环境同时包含 `NO_PROXY`/`no_proxy` 时 `ProcessStartInfo.EnvironmentVariables` 抛异常。未实际点击手动导入 UI，也未启动游戏。
 - 2.4.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 EXE 2.4.0（118,993,920 bytes，SHA-256 `505334179b28d993a3e5b3adfc9ebe79a4bdd1e2c7485d21f58caf0da8683a8c`）构建并启动通过。在独立 `HCL_DESKTOP_HOME` / `HCL_DESKTOP_EXE_DIR` 中运行 app image：点击首页第二行爱心后 1.20.6 置顶并显示实心红心，`favorite=true` 持久化且重启后仍置顶，当前选择不被爱心按钮改动；取消收藏后恢复原排序。点击“打开模组文件夹”打开 Explorer 到对应 `versions/1.20.6/mods`。模组、资源包、光影包、存档四分类均显示“打开…文件夹”和“粘贴剪贴板文件”按钮；用资源管理器文件清单验证模组 `.jar` 按钮粘贴及 Ctrl+V、光影 `.zip` 切到分类后直接 Ctrl+V、资源包文件夹粘贴、存档文件夹递归复制；再次粘贴同名存档文件夹被跳过并提示，目标文件未改动。单文件 EXE 在独立引擎根目录解压 2.4.0 并显示窗口，关闭后进程退出。另用 Java 探针分别以两个不同的 natives 目录构造 LaunchSpec，验证 JNA、LWJGL、Netty 的临时目录参数各自绑定到对应目录且不回落到共享 runtimes；不传入目录时仍保留旧默认。未实际同时启动两个 Minecraft 游戏进程，未启动游戏。
 - 2.5.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；无版本号单文件 `HaiCubeLauncher.exe`（119,029,760 bytes，SHA-256 `b05f384ed203c593e12d8778aa504466678fad6503527f42acf639c86f920577`）与内部更新包 `HaiCubeLauncher.zip`（118,902,448 bytes，SHA-256 `c592a1fff1cdcc856dc3121cfd04dcd0d4d55d65b482ae746418342f1307529a`）构建通过，产品版本 2.5.0。使用现有 HCL 数据副本在独立 HOME 中验证：列表滚到底部收藏最后一个实例后自动回到首行，并显示收藏行与“未收藏”分割线；皮肤页显示 Aurora 披风，关闭“显示披风”后披风隐藏、重新打开后恢复，切到“2D 展开图”显示当前皮肤纹理且按钮变为“3D 预览”，点击“保存皮肤到本地”打开 PNG 保存对话框并成功导出（导出文件与当前皮肤一致）；加载后实际窗口拖动可旋转。深度缓冲渲染与旧画面按多组 yaw / pitch（含 yaw 180°、pitch -20°）对照，消除了背部衣物透出披风的问题；450×585 渲染基准约 4.0 ms/帧、279×363 拖动帧约 1.8 ms/帧，拖动用 conflate 的最新帧 worker。最终 `HaiCubeLauncher.exe` 在独立引擎根目录解压 2.5.0 并显示、关闭退出通过。未启动游戏。
+- 2.5.1 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 `HaiCubeLauncher.exe`（119,038,464 bytes，SHA-256 `9ed4235a4b5075aacdce83388ec553e0085437d5cbe606b57c7d21a882f4b7b6`）与内部更新包 `HaiCubeLauncher.zip`（118,911,027 bytes，SHA-256 `f4272843bf541e43e2ef3584c0e40dd5e3a6f437281501a2cd94a15b18e57305`）构建通过，产品版本 2.5.1。独立进程探针验证 RunningGameTracker：两个同时运行的伪游戏进程被同时强制结束、子进程树随父进程一起结束、主动停止与自然退出可以区分、计数从 2 回到 0 且自然退出不会被误判为主动停止；最终单文件 EXE 在独立引擎根目录解压 2.5.1、启动、显示并关闭退出通过。为确认布局，用现有数据的隔离副本临时注入 2 个运行实例构建预览，截图核对启动胶囊左侧的圆形电源图标按钮；最终产物已恢复为 controller 的实际 StateFlow 计数并重新构建。未在本机实际启动 Minecraft 游戏进程。

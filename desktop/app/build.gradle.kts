@@ -36,7 +36,7 @@ compose.desktop {
             // AutoMemory uses the Windows system-memory bean from com.sun.management.
             modules("java.management", "jdk.management")
             packageName = "HaiCubeLauncher"
-            packageVersion = "2.5.0"
+            packageVersion = "2.5.1"
             description = "HaiCubeLauncher for Windows"
             vendor = "HaiCube"
             copyright = "© HaiCube"

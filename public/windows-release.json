@@ -1,21 +1,20 @@
 {
   "available": true,
-  "versionCode": 58,
-  "versionName": "2.5.0",
-  "title": "HaiCubeLauncher 2.5.0",
+  "versionCode": 59,
+  "versionName": "2.5.1",
+  "title": "HaiCubeLauncher 2.5.1",
   "exeUrl": "/downloads/HaiCubeLauncher.exe",
-  "sha256": "b05f384ed203c593e12d8778aa504466678fad6503527f42acf639c86f920577",
-  "size": 119029760,
-  "publishedAt": "2026-12-21T09:52:52.334Z",
+  "sha256": "9ed4235a4b5075aacdce83388ec553e0085437d5cbe606b57c7d21a882f4b7b6",
+  "size": 119038464,
+  "publishedAt": "2026-12-22T09:57:27.952Z",
   "minVersionCode": null,
   "notes": [
-    "首页收藏实例后会自动滚动到首行，收藏与未收藏实例之间新增“未收藏”分割线。",
-    "Windows 分发文件名不再带版本号：公开下载统一为 HaiCubeLauncher.exe，内部更新包为 HaiCubeLauncher.zip；版本信息仍由更新清单与 Release 标签区分。",
-    "皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换和“保存皮肤到本地”按钮。",
-    "修复皮肤加载后拖动卡顿：拖动帧只保留最新画面并在拖动时降低渲染分辨率；3D 皮肤预览改用深度缓冲渲染，修复披风角度下透出下方皮肤的问题。"
+    "首页启动胶囊左侧新增圆形电源按钮：本次启动器会话中有 Minecraft 实例运行时显示。",
+    "点击电源按钮会立即强制结束所有运行中的 Minecraft 实例及其子进程，并抑制被主动结束实例的异常退出提示。",
+    "双端版本号同步为 2.5.1（versionCode 59）。"
   ],
-  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.0/HaiCubeLauncher.exe",
+  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.1/HaiCubeLauncher.exe",
   "portableUrl": "/downloads/HaiCubeLauncher.zip",
-  "portableSha256": "c592a1fff1cdcc856dc3121cfd04dcd0d4d55d65b482ae746418342f1307529a",
-  "portableSize": 118902448
+  "portableSha256": "f4272843bf541e43e2ef3584c0e40dd5e3a6f437281501a2cd94a15b18e57305",
+  "portableSize": 118911027
 }

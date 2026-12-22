@@ -80,8 +80,8 @@ Android 更新由 `/opt/hcm/public/android-release.json` 和 `/opt/hcm/public/do
 
 ```bash
 npm run publish:android -- \
-  --apk releases/HaiCubeLauncher-2.5.0-android.apk \
-  --version-code 58 --version-name 2.5.0 \
+  --apk releases/HaiCubeLauncher-2.5.1-android.apk \
+  --version-code 59 --version-name 2.5.1 \
   --notes "更新说明"
 ```
 
@@ -114,7 +114,7 @@ cd desktop
 Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -DestinationPath .\app\build\compose\binaries\main\app\HaiCubeLauncher.zip -Force
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.5.0 `
+  -Version 2.5.1 `
   -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
@@ -124,7 +124,7 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 npm run publish:windows -- \
   --exe desktop/dist/HaiCubeLauncher.exe \
   --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
-  --version-code 58 --version-name 2.5.0 \
+  --version-code 59 --version-name 2.5.1 \
   --notes "更新说明"
 ```
 

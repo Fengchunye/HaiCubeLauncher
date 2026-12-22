@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -86,6 +88,7 @@ fun HomeScreen(
     val instances by controller.instances.collectAsState()
     val settings by controller.settings.collectAsState()
     val skinRevision by controller.skinRevision.collectAsState()
+    val runningGameCount by controller.runningGameCount.collectAsState()
     val activeAccount = accounts.firstOrNull { it.id == settings.activeAccountId }
     var showNewInstance by remember { mutableStateOf(false) }
     var importInstallation by remember { mutableStateOf<MinecraftInstallation?>(null) }
@@ -278,20 +281,31 @@ fun HomeScreen(
             }
         }
         if (instances.isNotEmpty()) {
-            LaunchCapsule(
-                instances = orderedInstances,
-                selected = selectedInstance,
-                onSelect = { controller.selectInstance(it) },
-                onLaunch = {
-                    selectedInstance?.let { instance ->
-                        controller.selectInstance(instance.id)
-                        controller.launchInstance(instance.id)
-                    }
-                },
+            Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 4.dp, bottom = 6.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (runningGameCount > 0) {
+                    StopAllGamesButton(
+                        runningGameCount = runningGameCount,
+                        onClick = controller::stopAllRunningGames,
+                    )
+                }
+                LaunchCapsule(
+                    instances = orderedInstances,
+                    selected = selectedInstance,
+                    onSelect = { controller.selectInstance(it) },
+                    onLaunch = {
+                        selectedInstance?.let { instance ->
+                            controller.selectInstance(instance.id)
+                            controller.launchInstance(instance.id)
+                        }
+                    },
+                )
+            }
         }
     }
 
@@ -468,6 +482,33 @@ private fun CompactIconButton(
             tint = tint ?: LocalContentColor.current,
             modifier = Modifier.size(18.dp),
         )
+    }
+}
+
+@Composable
+private fun StopAllGamesButton(
+    runningGameCount: Int,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(54.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shadowElevation = 8.dp,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Filled.PowerSettingsNew,
+                contentDescription = if (runningGameCount == 1) {
+                    "结束运行中的 Minecraft 实例"
+                } else {
+                    "结束全部 $runningGameCount 个运行中的 Minecraft 实例"
+                },
+                modifier = Modifier.size(26.dp),
+            )
+        }
     }
 }
 

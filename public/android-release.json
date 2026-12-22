@@ -1,17 +1,16 @@
 {
   "available": true,
-  "versionCode": 58,
-  "versionName": "2.5.0",
-  "title": "HaiCubeLauncher 2.5.0",
+  "versionCode": 59,
+  "versionName": "2.5.1",
+  "title": "HaiCubeLauncher 2.5.1",
   "apkUrl": "/downloads/HaiCubeLauncher.apk",
-  "sha256": "5098331aa11af56515ca1e1078b14d44cc7d5d796ad5ee5a43bb127df7822f16",
-  "size": 22637154,
-  "publishedAt": "2026-12-21T11:46:42.508Z",
+  "sha256": "b724882c105cd7340430603c746318eef16b68690c6d20b8d8f9d1a75d576cc2",
+  "size": 22637150,
+  "publishedAt": "2026-12-22T09:57:28.455Z",
   "minVersionCode": null,
   "notes": [
-    "双端版本号同步为 2.5.0（versionCode 58）。",
-    "左下十字方向键和右侧功能面板的四个方向键只发送移动/方向输入：按住、滑动或拖动这些方向键不再带动视角；其他支持拖视角的控件保持不变。",
-    "Android 分发文件统一为不带版本号的 HaiCubeLauncher.apk。"
+    "双端版本号同步为 2.5.1（versionCode 59）。",
+    "本版本 Android 端仅同步版本号；首页启动胶囊旁圆形电源按钮与结束全部运行中 Minecraft 实例是 Windows 端功能。"
   ],
-  "githubApkUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.0/HaiCubeLauncher.apk"
+  "githubApkUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.1/HaiCubeLauncher.apk"
 }
