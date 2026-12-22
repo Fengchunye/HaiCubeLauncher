@@ -6,11 +6,11 @@
 
 - **GitHub 仓库**：[Fengchunye/HaiCubeLauncher](https://github.com/Fengchunye/HaiCubeLauncher)
 - **GitHub Releases**：[Releases](https://github.com/Fengchunye/HaiCubeLauncher/releases)
-- **APK（2.5.2 正式版）**：[releases/HaiCubeLauncher-2.5.2-android.apk](releases/HaiCubeLauncher-2.5.2-android.apk)
+- **APK（2.5.3 正式版）**：[releases/HaiCubeLauncher-2.5.3-android.apk](releases/HaiCubeLauncher-2.5.3-android.apk)
 - **Windows 桌面版**：[desktop/](desktop/)（Compose Desktop + 共享 `android/engine/core`）
-- **Windows 当前版本**：`2.5.2`（单文件 EXE，无需安装）
+- **Windows 当前版本**：`2.5.3`（单文件 EXE，无需安装）
 - **Android 桌面显示名**：`HaiCubeLauncher`
-- **包名 / 版本**：`top.haicube.hcl`，Android `2.5.2`（versionCode `60`）；Windows `2.5.2`（versionCode `60`）
+- **包名 / 版本**：`top.haicube.hcl`，Android `2.5.3`（versionCode `61`）；Windows `2.5.3`（versionCode `61`）
 - **许可证**：[GPL-3.0](LICENSE)
 - **系统要求**：Android 8.0+（minSdk 26），compileSdk / targetSdk 37
 
@@ -40,6 +40,7 @@ Windows 版采用 Compose Desktop，与 Android 版共享 `android/engine/core`�
 2.5.0 起，Windows 首页在收藏实例后会自动滚动到首行，并在收藏与未收藏实例之间显示“未收藏”分割线。Windows 分发文件名不再带版本号和平台后缀：公开单文件统一为 `HaiCubeLauncher.exe`，内部更新包为 `HaiCubeLauncher.zip`，版本信息仍由更新清单与 Release 标签区分。皮肤管理新增“显示披风”开关、“2D 展开图 / 3D 预览”切换按钮和“保存皮肤到本地”按钮；3D 预览改用深度缓冲渲染，修复披风角度下的皮肤穿透，并合并拖动渲染帧、拖动时降低分辨率，修复加载皮肤后的旋转卡顿。Android 同步至 2.5.0（versionCode 58），分发 APK 统一为不带版本号的 `HaiCubeLauncher.apk`；左下十字方向键和右侧功能面板的四个方向键只发送移动/方向输入，按住或滑动不再带动视角，其他支持拖视角的控件保持不变。
 2.5.1 起，Windows 首页在本次启动器会话中有 Minecraft 实例运行时，会在启动胶囊左侧显示圆形电源按钮；点击立即强制结束所有由启动器启动且仍在运行的 Minecraft 实例（包括子进程），并抑制被主动结束实例的异常退出提示。Android 同步版本号为 2.5.1（versionCode 59）。
 2.5.2 起，Windows 首页每个实例右侧新增垃圾桶快速删除按钮：设置 → 管理 → 首页实例删除可选择“只从列表删除”（默认，保留游戏文件）或“删除实例文件夹”（永久删除实例的隔离游戏数据和版本核心文件夹，共享数据不删）。右键首页实例行直接进入实例设置且不改变当前选中的实例，左键单击与齿轮按钮仍按原方式选中实例。启动胶囊的箭头与版本下拉列表已移除，改为点击实例行选择版本。双端的全局通知统一显示在右上角，采用与启动进度卡片相同的圆角卡片样式；Android 同步实例收藏：实例行右侧爱心可收藏/取消，收藏持久化并置顶，收藏后自动滚回收藏组首行，收藏与未收藏之间显示“未收藏”分割线，实例行点击改为选中该版本，右侧齿轮进入实例设置。 Windows 配置文件（settings.json、instances.json、window.json）保存在启动器 EXE 所在目录的 .hcl 文件夹；账号列表、DPAPI 令牌、皮肤/披风缓存、Java、缓存和日志等账户与运行时数据仍保存在 Windows 用户目录 `%APPDATA%\HCL`；从旧版升级时首次启动自动迁移旧配置。
+2.5.3 起，Windows 更新包下载支持断点续传和自动重试：下载中断或超时会保留 .part 并携带 HTTP Range 继续，校验大小与 SHA-256 后再替换更新包；更新清单可带 `githubPortableUrl`，服务器下载失败时会尝试 GitHub Release 的便携更新包备用源。Android 同步版本号为 2.5.3（versionCode 61）。
 
 Windows 2.0.12 起安装程序由 MSI 改为 EXE，应用和安装程序使用 HaiCubeLauncher 全称，安装时可选择创建桌面和开始菜单快捷方式。由于安装包格式和更新清单字段发生变化，2.0.11 及更早版本的内置更新器不能自动切换到新渠道，需要手动运行一次 2.0.12 或更新版安装程序；之后的版本可继续使用内置更新。当时的数据目录为 `%APPDATA%\HCL`，已有账号和实例记录不会被改名清除（2.5.2 起配置移至 EXE 旁 `.hcl`，详见 2.5.2 说明）。Android 应用在桌面上的显示名称也已改为 HaiCubeLauncher。
 
@@ -58,7 +59,7 @@ cd desktop
 .\gradlew.bat :app:createDistributable
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.5.2 `
+  -Version 2.5.3 `
   -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
@@ -108,7 +109,7 @@ cd android
 ./gradlew :runtime:assembleDebug # 引擎原生运行时模块
 ```
 
-产物位于 `android/app/build/outputs/apk/`。当前版本为 `2.5.2`（versionCode `60`）。
+产物位于 `android/app/build/outputs/apk/`。当前版本为 `2.5.3`（versionCode `61`）。
 
 注意：Windows 下项目路径包含非 ASCII 字符会导致 NDK/CMake 编译失败，构建引擎模块时请使用纯 ASCII 路径。
 
@@ -141,8 +142,8 @@ npm test
 
 ```bash
 npm run publish:android -- \
-  --apk releases/HaiCubeLauncher-2.5.2-android.apk \
-  --version-code 60 --version-name 2.5.2 \
+  --apk releases/HaiCubeLauncher-2.5.3-android.apk \
+  --version-code 61 --version-name 2.5.3 \
   --notes "更新内容"
 ```
 
@@ -152,11 +153,12 @@ npm run publish:android -- \
 npm run publish:windows -- \
   --exe desktop/dist/HaiCubeLauncher.exe \
   --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
-  --version-code 60 --version-name 2.5.2 \
+  --github-portable-url https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.3/HaiCubeLauncher.zip \
+  --version-code 61 --version-name 2.5.3 \
   --notes "更新内容"
 ```
 
-Windows 更新清单写入 `public/windows-release.json`。`exeUrl` 和 `githubExeUrl` 现在指向单文件 EXE；`portableUrl`/`portableSha256`/`portableSize` 保留为内部更新包，供现有 2.0.15+ 客户端及单文件启动器内部引擎更新使用。发布单文件 EXE 时不要传 `--github-portable-url`，GitHub Release 只公开单文件 EXE，便携更新包只部署到服务器。
+Windows 更新清单写入 `public/windows-release.json`。`exeUrl` 和 `githubExeUrl` 现在指向单文件 EXE；`portableUrl`/`portableSha256`/`portableSize` 为内部更新包，供现有 2.0.15+ 客户端及单文件启动器内部引擎更新使用。GitHub Release 还需上传同一便携 ZIP 并用 `--github-portable-url` 写入清单；服务器下载中断或失败时更新器会回退到该 GitHub 备用源。
 
 便携更新包来自 `:app:createDistributable` 生成的 `HaiCubeLauncher/` 目录，需将其压缩为 `HaiCubeLauncher.zip`（ZIP 顶层目录保持 `HaiCubeLauncher/`）；`:app:createDistributable` 本身只生成目录。
 

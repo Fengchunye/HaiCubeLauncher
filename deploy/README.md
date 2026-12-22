@@ -80,8 +80,8 @@ Android 更新由 `/opt/hcm/public/android-release.json` 和 `/opt/hcm/public/do
 
 ```bash
 npm run publish:android -- \
-  --apk releases/HaiCubeLauncher-2.5.2-android.apk \
-  --version-code 60 --version-name 2.5.2 \
+  --apk releases/HaiCubeLauncher-2.5.3-android.apk \
+  --version-code 61 --version-name 2.5.3 \
   --notes "更新说明"
 ```
 
@@ -114,7 +114,7 @@ cd desktop
 Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -DestinationPath .\app\build\compose\binaries\main\app\HaiCubeLauncher.zip -Force
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.5.2 `
+  -Version 2.5.3 `
   -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
@@ -124,11 +124,12 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 npm run publish:windows -- \
   --exe desktop/dist/HaiCubeLauncher.exe \
   --portable-zip desktop/app/build/compose/binaries/main/app/HaiCubeLauncher.zip \
-  --version-code 60 --version-name 2.5.2 \
+  --github-portable-url https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.3/HaiCubeLauncher.zip \
+  --version-code 61 --version-name 2.5.3 \
   --notes "更新说明"
 ```
 
-单文件 EXE 是公开下载和 GitHub Release 的唯一 Windows 产物，不再生成或发布安装程序；`--github-portable-url` 不要传。把 `public/windows-release.json`、`public/downloads/HaiCubeLauncher.exe` 和 `public/downloads/HaiCubeLauncher.zip` 同步到 VPS，并部署最新的 `server.mjs`、`src/` 与 `package*.json`，重启 `hcm` 后验证：
+Windows 不再生成或发布安装程序。GitHub Release 上传 `HaiCubeLauncher.exe`、`HaiCubeLauncher.apk` 和作为更新器备用源的 `HaiCubeLauncher.zip`；`--github-portable-url` 指向该 Release 中的便携 ZIP，服务器下载中断时可回退。把 `public/windows-release.json`、`public/downloads/HaiCubeLauncher.exe` 和 `public/downloads/HaiCubeLauncher.zip` 同步到 VPS，并部署最新的 `server.mjs`、`src/` 与 `package*.json`，重启 `hcm` 后验证：
 
 ```bash
 curl -fsS https://hcl.fengchunye.top/api/app/windows

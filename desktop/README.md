@@ -2,7 +2,7 @@
 
 HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自绘标题栏和左侧固定竖排 dock。Minecraft 安装、加载器安装、Java 运行时管理、账号逻辑和启动内核复用 [`android/engine/core`](../android/engine/core)，桌面层只负责 Windows 进程、原生 DLL、DPAPI 凭据存储和界面。
 
-当前 Windows 版本：`2.5.2`（单文件 EXE，无需安装；Android 版当前为 `2.5.2`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
+当前 Windows 版本：`2.5.3`（单文件 EXE，无需安装；Android 版当前为 `2.5.3`）。应用、标题栏和单文件启动器使用 HaiCubeLauncher 全称。
 
 > 2.2.0 起 Windows 版改为单文件 EXE 分发，不再提供安装程序。首次运行会把内置运行环境解压到 `%LOCALAPPDATA%\HaiCubeLauncher\engine\<版本>`，之后直接启动。账户、令牌、皮肤缓存和运行时保存在 `%APPDATA%\HCL`；自 2.5.2 起 `settings.json`、`instances.json`、`window.json` 配置保存在 EXE 同目录的 `.hcl` 文件夹；游戏目录固定为单文件 EXE 所在目录的 `.minecraft`。
 >
@@ -19,6 +19,8 @@ HCL 的 Windows x64 桌面启动器，使用 Compose Desktop，界面包含自�
 > 2.5.1 起，只要本次启动器会话中有 Minecraft 实例运行，首页启动胶囊左侧就会显示圆形电源按钮；点击立即结束全部运行中的游戏实例及其子进程，不会把主动停止报为异常退出。
 >
 > 2.5.2 起，首页实例行右侧新增垃圾桶快速删除按钮，设置 → 管理 → 首页实例删除可选择只从列表删除（默认）或删除实例文件夹；右键实例行直接进入实例设置且不改变当前选择。启动胶囊已移除箭头和版本下拉列表；全局通知统一显示在右上角，使用与启动进度卡片相同的圆角样式。
+>
+> 2.5.3 起，Windows 更新包下载支持断点续传、失败自动重试和大小/SHA-256 校验；服务器下载失败时还会尝试更新清单中的 `githubPortableUrl` GitHub Release 备用源。
 
 ## 功能
 
@@ -93,7 +95,7 @@ Compress-Archive -Path .\app\build\compose\binaries\main\app\HaiCubeLauncher -De
 ```powershell
 ..\scripts\build-windows-single-exe.ps1 `
   -AppImageDir .\app\build\compose\binaries\main\app\HaiCubeLauncher `
-  -Version 2.5.2 `
+  -Version 2.5.3 `
   -OutputExe .\dist\HaiCubeLauncher.exe
 ```
 
@@ -169,3 +171,4 @@ instances/<id>/                                2.0.17 之前由 HCL 自建实例
 - 2.5.0 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；无版本号单文件 `HaiCubeLauncher.exe`（119,029,760 bytes，SHA-256 `b05f384ed203c593e12d8778aa504466678fad6503527f42acf639c86f920577`）与内部更新包 `HaiCubeLauncher.zip`（118,902,448 bytes，SHA-256 `c592a1fff1cdcc856dc3121cfd04dcd0d4d55d65b482ae746418342f1307529a`）构建通过，产品版本 2.5.0。使用现有 HCL 数据副本在独立 HOME 中验证：列表滚到底部收藏最后一个实例后自动回到首行，并显示收藏行与“未收藏”分割线；皮肤页显示 Aurora 披风，关闭“显示披风”后披风隐藏、重新打开后恢复，切到“2D 展开图”显示当前皮肤纹理且按钮变为“3D 预览”，点击“保存皮肤到本地”打开 PNG 保存对话框并成功导出（导出文件与当前皮肤一致）；加载后实际窗口拖动可旋转。深度缓冲渲染与旧画面按多组 yaw / pitch（含 yaw 180°、pitch -20°）对照，消除了背部衣物透出披风的问题；450×585 渲染基准约 4.0 ms/帧、279×363 拖动帧约 1.8 ms/帧，拖动用 conflate 的最新帧 worker。最终 `HaiCubeLauncher.exe` 在独立引擎根目录解压 2.5.0 并显示、关闭退出通过。未启动游戏。
 - 2.5.1 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 `HaiCubeLauncher.exe`（119,038,464 bytes，SHA-256 `9ed4235a4b5075aacdce83388ec553e0085437d5cbe606b57c7d21a882f4b7b6`）与内部更新包 `HaiCubeLauncher.zip`（118,911,027 bytes，SHA-256 `f4272843bf541e43e2ef3584c0e40dd5e3a6f437281501a2cd94a15b18e57305`）构建通过，产品版本 2.5.1。独立进程探针验证 RunningGameTracker：两个同时运行的伪游戏进程被同时强制结束、子进程树随父进程一起结束、主动停止与自然退出可以区分、计数从 2 回到 0 且自然退出不会被误判为主动停止；最终单文件 EXE 在独立引擎根目录解压 2.5.1、启动、显示并关闭退出通过。为确认布局，用现有数据的隔离副本临时注入 2 个运行实例构建预览，截图核对启动胶囊左侧的圆形电源图标按钮；最终产物已恢复为 controller 的实际 StateFlow 计数并重新构建。未在本机实际启动 Minecraft 游戏进程。
 - 2.5.2 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 `HaiCubeLauncher.exe`（119,043,584 bytes，SHA-256 `6c047f28ee78c76ac5701bd04de61bb376a8aa9cc3a316905e0c8db4b2361839`）与内部更新包 `HaiCubeLauncher.zip`（118,916,171 bytes，SHA-256 `93e2be1fb80e00a0dfb38908cd7b59aa2b68682549408b3ad8fe16800ac9be27`）构建通过，产品版本 2.5.2。隔离数据副本的窗口验证：默认 `instanceDeleteMode=list_only`，点击首页垃圾桶后实例记录从 13 降至 12、模拟版本文件夹保留；在设置 → 管理选择“删除实例文件夹”后设置写入 `delete_folder`，再次点击垃圾桶后记录从 12 降至 11、模拟版本文件夹被删除；右键首页实例进入对应实例设置而 `selectedInstanceId` 保持不变；左键点击实例行可选中版本，齿轮按钮会选中该实例并进入设置；点击爱心后右上角出现与启动进度卡片同款的圆角通知，启动胶囊已只剩“启动”和当前版本名称（无箭头与列表）；最终单文件 EXE 在独立引擎根目录解压 2.5.2、启动、显示并关闭退出通过。Android `:app:compileDebugKotlin` 与 `:app:assembleRelease` 通过；APK 版本 2.5.2（versionCode 60）、大小 22,639,066 bytes、SHA-256 `61ee8bcbc304669e43abebebf9aa5836783a44d1c669d2683cdc05daf5e31c92`，签名证书与 2.1.2/2.5.0/2.5.1 一致。Android 收藏、行点击选中、齿轮进设置、启动胶囊精简与右上角通知通过编译/构建验证；当前没有连接的模拟器或真机，未做 Android 实机 UI 冒烟。 配置/账户目录拆分验证：独立 `DesktopStore` 探针确认旧 `%APPDATA%\HCL\desktop` 中 settings.json / instances.json / window.json 首次启动迁移到启动器目录 `.hcl`、旧配置文件移除，accounts.json、secrets、skins、cache 等保留在用户目录并可正常加载；隔离 app image 与最终单文件 2.5.2 EXE 实测迁移后 `.hcl` 三份配置存在、旧配置消失、`.minecraft\versions\1.21.4` 仍被自动识别，设置 → 管理 → 数据目录显示 `.hcl` 配置目录、用户目录和 `.minecraft` 路径
+- 2.5.3 构建与运行验证：`npm test` 22/22；桌面 `:app:compileKotlin` / `:app:createDistributable`（JDK 25）通过；单文件 `HaiCubeLauncher.exe`（119,046,144 bytes，SHA-256 `e0ace816e6ce53a5ded323f2a6f8706429dab66861a80733a8b9e0432520e4bd`）与内部更新包 `HaiCubeLauncher.zip`（118,918,459 bytes，SHA-256 `2842ad08b68eea3034c9ed96c73ace9427d5576664918c1bbd86753660b8f601`）构建通过，产品版本 2.5.3。更新下载器回归探针：本地 mock HTTP 服务先对首次请求返回 200、下一请求按 Range 返回 206，各发送 256 KiB 后主动断开；下载器分别发出 `Range: bytes=262144-` 与 `Range: bytes=524288-` 续传，最终 SHA-256 校验通过、进度到 1.0 且 `.part` 清理；另一探针让主 URL 返回 404，下载器使用清单中的 `githubPortableUrl` 备用源成功下载并通过校验；Downloader.shared 的原请求 `20s connect / 60s read` 超时仍由自动重试覆盖。另外对线上 2.5.2 的完整便携 ZIP 做了 200 秒完整 GET，118,916,171 字节且 SHA-256 为 `93e2be1fb80e00a0dfb38908cd7b59aa2b68682549408b3ad8fe16800ac9be27`，确认服务器源文件完好；更新清单 2.5.3 已带 `githubPortableUrl` 备用源。Android `:app:assembleRelease` 重试通过；APK 版本 2.5.3（versionCode 61）、大小 22,639,070 bytes、SHA-256 `0aa441b53bd7c4d3aaa741ef2e7dfc44d852b14a734ab0f413bac7cb81f70e0c`，V2 签名证书与旧版一致。Android 本版只同步版本号，未做模拟器/真机 UI 冒烟。

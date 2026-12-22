@@ -8,6 +8,7 @@ import java.util.zip.ZipInputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -60,66 +61,127 @@ class WindowsUpdater(private val store: DesktopStore) {
             .distinct()
         if (urls.isEmpty()) throw IOException("更新地址无效")
         val temporary = File(directory, target.name + ".part")
+        if (temporary.isFile &&
+            (expectedSize == null || expectedSize <= 0 || temporary.length() == expectedSize) &&
+            matchesHash(temporary, hash)
+        ) {
+            promoteDownload(temporary, target)
+            onProgress(1f)
+            return@withContext target
+        }
         val client = Downloader.shared().newBuilder()
             .protocols(listOf(Protocol.HTTP_1_1))
             .build()
         var lastError: Throwable? = null
         for (url in urls) {
-            temporary.delete()
-            try {
-                val request = Request.Builder().url(url).build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) throw IOException("更新服务器返回 HTTP ${response.code}")
-                    val body = response.body
-                    val total = body.contentLength().takeIf { it > 0 }
-                    var written = 0L
-                    var lastReported = 0f
-                    body.byteStream().use { input ->
-                        FileOutputStream(temporary).use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                output.write(buffer, 0, read)
-                                written += read
-                                if (total != null) {
-                                    val fraction = (written.toFloat() / total).coerceIn(0f, 1f)
-                                    if (fraction - lastReported >= 0.005f || fraction >= 1f) {
-                                        lastReported = fraction
-                                        onProgress(fraction)
+            var attempts = 0
+            while (attempts < MAX_DOWNLOAD_ATTEMPTS) {
+                attempts++
+                val offsetBefore = if (temporary.isFile) temporary.length() else 0L
+                try {
+                    var offset = offsetBefore
+                    if (expectedSize != null && expectedSize > 0 && offset > expectedSize) {
+                        temporary.delete()
+                        offset = 0L
+                    }
+                    val request = Request.Builder().url(url).apply {
+                        if (offset > 0) header("Range", "bytes=$offset-")
+                    }.build()
+                    client.newCall(request).execute().use { response ->
+                        if (response.code == 416) {
+                            temporary.delete()
+                            throw IOException("更新服务器不支持断点续传")
+                        }
+                        if (!response.isSuccessful) throw IOException("更新服务器返回 HTTP ${response.code}")
+                        val body = response.body
+                        val append = response.code == 206 && offset > 0
+                        if (append) {
+                            val rangeStart = response.header("Content-Range")
+                                .orEmpty()
+                                .removePrefix("bytes ")
+                                .substringBefore('-')
+                                .trim()
+                                .toLongOrNull()
+                            if (rangeStart != offset) throw IOException("更新服务器返回了错误的断点范围")
+                        }
+                        val total = expectedSize?.takeIf { it > 0 } ?: body.contentLength().takeIf { it > 0 }
+                        var written = if (append) offset else 0L
+                        var lastReported = -1f
+                        if (total != null && written > 0) {
+                            val fraction = (written.toFloat() / total).coerceIn(0f, 1f)
+                            lastReported = fraction
+                            onProgress(fraction)
+                        }
+                        body.byteStream().use { input ->
+                            FileOutputStream(temporary, append).use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val read = input.read(buffer)
+                                    if (read <= 0) break
+                                    output.write(buffer, 0, read)
+                                    written += read
+                                    if (total != null) {
+                                        val fraction = (written.toFloat() / total).coerceIn(0f, 1f)
+                                        if (fraction - lastReported >= 0.005f || fraction >= 1f) {
+                                            lastReported = fraction
+                                            onProgress(fraction)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                if (expectedSize != null && expectedSize > 0 && temporary.length() != expectedSize) {
-                    throw IOException("更新包大小不匹配")
-                }
-                if (!matchesHash(temporary, hash)) {
-                    throw IOException("更新包校验失败")
-                }
-                if (target.exists()) target.delete()
-                if (!temporary.renameTo(target)) {
-                    temporary.copyTo(target, overwrite = true)
+                    if (expectedSize != null && expectedSize > 0 && temporary.length() != expectedSize) {
+                        throw IOException("更新包尚未下载完成")
+                    }
+                    if (!matchesHash(temporary, hash)) {
+                        temporary.delete()
+                        throw IOException("更新包校验失败")
+                    }
+                    promoteDownload(temporary, target)
+                    onProgress(1f)
+                    lastError = null
+                    break
+                } catch (cancelled: CancellationException) {
                     temporary.delete()
+                    throw cancelled
+                } catch (error: Exception) {
+                    lastError = error
+                    val temporarySize = if (temporary.isFile) temporary.length() else 0L
+                    if (expectedSize != null && expectedSize > 0 && temporarySize >= expectedSize) {
+                        temporary.delete()
+                    }
+                    if (temporarySize > offsetBefore) {
+                        attempts = 0
+                    } else {
+                        val message = error.message.orEmpty()
+                        if (message.startsWith("更新服务器返回 HTTP 4") &&
+                            !message.contains("HTTP 408") &&
+                            !message.contains("HTTP 429")
+                        ) {
+                            break
+                        }
+                        if (attempts < MAX_DOWNLOAD_ATTEMPTS) {
+                            delay((attempts * 750L).coerceAtMost(4000L))
+                        }
+                    }
                 }
-                onProgress(1f)
-                lastError = null
-                break
-            } catch (cancelled: CancellationException) {
-                temporary.delete()
-                throw cancelled
-            } catch (error: Exception) {
-                lastError = error
-                temporary.delete()
             }
+            if (target.isFile) break
         }
         if (lastError != null || !target.isFile) {
             throw IOException("下载更新失败：${lastError?.message ?: "网络连接失败"}", lastError)
         }
         target
+    }
+
+    private fun promoteDownload(temporary: File, target: File) {
+        if (target.exists()) target.delete()
+        if (!temporary.renameTo(target)) {
+            temporary.copyTo(target, overwrite = true)
+            temporary.delete()
+        }
     }
 
     /**
@@ -316,5 +378,6 @@ class WindowsUpdater(private val store: DesktopStore) {
 
     companion object {
         private const val UPDATE_STAGING_DIR = ".hcl-update"
+        private const val MAX_DOWNLOAD_ATTEMPTS = 24
     }
 }

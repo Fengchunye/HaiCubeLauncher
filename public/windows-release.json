@@ -1,22 +1,21 @@
 {
   "available": true,
-  "versionCode": 60,
-  "versionName": "2.5.2",
-  "title": "HaiCubeLauncher 2.5.2",
+  "versionCode": 61,
+  "versionName": "2.5.3",
+  "title": "HaiCubeLauncher 2.5.3",
   "exeUrl": "/downloads/HaiCubeLauncher.exe",
-  "sha256": "6c047f28ee78c76ac5701bd04de61bb376a8aa9cc3a316905e0c8db4b2361839",
-  "size": 119043584,
-  "publishedAt": "2026-12-22T17:05:24.392Z",
+  "sha256": "e0ace816e6ce53a5ded323f2a6f8706429dab66861a80733a8b9e0432520e4bd",
+  "size": 119046144,
+  "publishedAt": "2026-12-22T17:44:49.542Z",
   "minVersionCode": null,
   "notes": [
-    "首页实例行右侧新增垃圾桶快速删除按钮；设置 → 管理 → 首页实例删除可选择“只从列表删除”（默认，保留游戏文件）或“删除实例文件夹”。",
-    "首页右键实例行进入实例设置且不改变当前选中的实例；左键点击与齿轮按钮仍会选中实例。",
-    "启动胶囊移除箭头和版本下拉列表，改为点击实例行选择版本；全局通知统一显示在右上角，使用与启动进度卡片相同的圆角卡片样式。",
-    "双端版本号同步为 2.5.2（versionCode 60）。",
-    "Windows 配置（settings.json、instances.json、window.json）保存到启动器 EXE 同目录的 .hcl 文件夹；账号、DPAPI 令牌、皮肤/披风缓存、Java、缓存和日志仍保存在用户目录 %APPDATA%\\HCL；旧版配置首次启动自动迁移。"
+    "修复 Windows 更新包下载失败：下载中断、校验失败或超时后会自动重试并保留 .part 进度，使用 HTTP Range 断点续传，校验大小与 SHA-256 后再替换更新包。",
+    "更新清单新增 githubPortableUrl 备用源；服务器更新包下载失败时会自动尝试 GitHub Release 中的 HaiCubeLauncher.zip。",
+    "双端版本号同步为 2.5.3（versionCode 61）。"
   ],
-  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.2/HaiCubeLauncher.exe",
+  "githubExeUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.3/HaiCubeLauncher.exe",
   "portableUrl": "/downloads/HaiCubeLauncher.zip",
-  "portableSha256": "93e2be1fb80e00a0dfb38908cd7b59aa2b68682549408b3ad8fe16800ac9be27",
-  "portableSize": 118916171
+  "portableSha256": "2842ad08b68eea3034c9ed96c73ace9427d5576664918c1bbd86753660b8f601",
+  "portableSize": 118918459,
+  "githubPortableUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.3/HaiCubeLauncher.zip"
 }
