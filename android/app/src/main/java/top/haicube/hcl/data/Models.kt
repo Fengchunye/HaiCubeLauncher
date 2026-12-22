@@ -91,6 +91,8 @@ data class GameInstance(
     val gameInstalled: Boolean = false,
     /** Per-instance override; null inherits AppSettings.versionIsolationDefault. */
     val isolated: Boolean? = null,
+    /** Favorite instances are shown first on the home page. */
+    val favorite: Boolean = false,
 )
 
 data class MinecraftVersion(

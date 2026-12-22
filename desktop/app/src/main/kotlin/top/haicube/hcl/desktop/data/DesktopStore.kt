@@ -9,25 +9,32 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * Everything the desktop launcher owns: accounts, instances, settings and the
- * encrypted credential vault. Imported versions keep their existing Minecraft
+ * Portable launcher configuration lives in `.hcl` beside the visible EXE.
+ * Account records, DPAPI tokens, skin/cape caches and runtime caches remain in
+ * the user-profile root. Imported versions keep their existing Minecraft
  * installation; HCL-created instances install into the configured installation
  * root and use per-instance data folders there.
  */
-class DesktopStore(rootOverride: File? = null) {
+class DesktopStore(
+    rootOverride: File? = null,
+    configOverride: File? = null,
+) {
+    /** User-profile root for accounts, credentials, skins, runtimes and caches. */
     val root: File = rootOverride ?: defaultRoot()
-    private val config = File(root, "desktop")
+    /** Portable configuration directory: `<launcher dir>/.hcl`. */
+    val configDir: File = configOverride ?: LauncherPaths.configDirectory()
+    private val userData = File(root, "desktop")
     val instanceRoot: File = File(root, "instances")
-    val skinsDir: File = File(config, "skins")
-    val capesDir: File = File(config, "capes")
-    val javaDir: File = File(config, "java")
-    val cacheDir: File = File(config, "cache")
-    val logsDir: File = File(config, "logs")
-    val vaultDir: File = File(config, "secrets")
-    private val settingsFile = File(config, "settings.json")
-    private val accountsFile = File(config, "accounts.json")
-    private val instancesFile = File(config, "instances.json")
-    private val windowFile = File(config, "window.json")
+    val skinsDir: File = File(userData, "skins")
+    val capesDir: File = File(userData, "capes")
+    val javaDir: File = File(userData, "java")
+    val cacheDir: File = File(userData, "cache")
+    val logsDir: File = File(userData, "logs")
+    val vaultDir: File = File(userData, "secrets")
+    private val settingsFile = File(configDir, "settings.json")
+    private val accountsFile = File(userData, "accounts.json")
+    private val instancesFile = File(configDir, "instances.json")
+    private val windowFile = File(configDir, "window.json")
     private val json = Json {
         ignoreUnknownKeys = true
         prettyPrint = true
@@ -35,8 +42,34 @@ class DesktopStore(rootOverride: File? = null) {
     }
 
     init {
-        listOf(root, config, instanceRoot, skinsDir, capesDir, javaDir, cacheDir, logsDir, vaultDir).forEach { it.mkdirs() }
+        listOf(root, userData, configDir, instanceRoot, skinsDir, capesDir, javaDir, cacheDir, logsDir, vaultDir)
+            .forEach { it.mkdirs() }
+        migrateLegacyConfig()
     }
+
+    /**
+     * Moves the 2.5.1 and older configuration out of
+     * `%APPDATA%/HCL/desktop` into the launcher-side `.hcl` directory.
+     * Account records and secrets are deliberately left in the user profile.
+     */
+    private fun migrateLegacyConfig() {
+        listOf("settings.json", "instances.json", "window.json").forEach { name ->
+            val source = File(userData, name)
+            val target = File(configDir, name)
+            if (!source.isFile || target.exists()) return@forEach
+            runCatching {
+                try {
+                    Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                } catch (_: Exception) {
+                    Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    Files.deleteIfExists(source.toPath())
+                }
+            }
+        }
+    }
+
+    /** True once settings exist, including a freshly migrated legacy file. */
+    fun hasSettings(): Boolean = settingsFile.isFile
 
     fun loadSettings(): DesktopSettings = read(settingsFile, DesktopSettings()) { text ->
         json.decodeFromString(DesktopSettings.serializer(), text)

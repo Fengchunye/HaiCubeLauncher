@@ -1,16 +1,18 @@
 {
   "available": true,
-  "versionCode": 59,
-  "versionName": "2.5.1",
-  "title": "HaiCubeLauncher 2.5.1",
+  "versionCode": 60,
+  "versionName": "2.5.2",
+  "title": "HaiCubeLauncher 2.5.2",
   "apkUrl": "/downloads/HaiCubeLauncher.apk",
-  "sha256": "b724882c105cd7340430603c746318eef16b68690c6d20b8d8f9d1a75d576cc2",
-  "size": 22637150,
-  "publishedAt": "2026-12-22T09:57:28.455Z",
+  "sha256": "61ee8bcbc304669e43abebebf9aa5836783a44d1c669d2683cdc05daf5e31c92",
+  "size": 22639066,
+  "publishedAt": "2026-12-22T16:58:29.849Z",
   "minVersionCode": null,
   "notes": [
-    "双端版本号同步为 2.5.1（versionCode 59）。",
-    "本版本 Android 端仅同步版本号；首页启动胶囊旁圆形电源按钮与结束全部运行中 Minecraft 实例是 Windows 端功能。"
+    "首页实例行新增爱心收藏：收藏实例置顶显示、显示“未收藏”分割线、收藏后自动回到收藏组首行，收藏状态持久保存。",
+    "首页点击实例行改为选中该版本并显示“当前”；点击右侧齿轮按钮进入实例设置。",
+    "启动胶囊移除箭头和版本下拉列表，只显示当前版本并点击启动；全局通知统一显示在右上角，使用与启动进度卡片相同的圆角卡片样式。",
+    "双端版本号同步为 2.5.2（versionCode 60）。"
   ],
-  "githubApkUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.1/HaiCubeLauncher.apk"
+  "githubApkUrl": "https://github.com/Fengchunye/HaiCubeLauncher/releases/download/v2.5.2/HaiCubeLauncher.apk"
 }

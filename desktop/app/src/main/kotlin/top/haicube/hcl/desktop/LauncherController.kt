@@ -66,6 +66,8 @@ import top.haicube.hcl.desktop.data.DesktopStore
 import top.haicube.hcl.desktop.data.DesktopVault
 import top.haicube.hcl.desktop.data.DesktopWindowsRelease
 import top.haicube.hcl.desktop.data.GameWindowMode
+import top.haicube.hcl.desktop.data.INSTANCE_DELETE_FOLDER
+import top.haicube.hcl.desktop.data.INSTANCE_DELETE_LIST_ONLY
 import top.haicube.hcl.desktop.data.LAUNCHER_VISIBILITY_MINIMIZE
 import top.haicube.hcl.desktop.data.MEMORY_MAX_MB
 import top.haicube.hcl.desktop.data.MEMORY_MIN_MB
@@ -163,8 +165,8 @@ data class DesktopCapeState(
 }
 
 object DesktopBuildInfo {
-    const val VERSION = "2.5.1"
-    const val VERSION_CODE = 59
+    const val VERSION = "2.5.2"
+    const val VERSION_CODE = 60
     const val MICROSOFT_CLIENT_ID = "b9255dfc-01d9-45a9-8f57-d6d37d9aa58e"
     const val DEFAULT_SERVER_URL = "https://hcl.fengchunye.top"
 
@@ -235,7 +237,7 @@ class LauncherController(
     init {
         // Keep the portable game folder discoverable beside the launcher EXE.
         runCatching { store.installationRoot().mkdirs() }
-        val hadSettings = File(store.root, "desktop/settings.json").isFile
+        val hadSettings = store.hasSettings()
         val previousVersionCode = settings.value.lastLaunchedVersionCode
         if (
             (previousVersionCode > 0 && previousVersionCode < DesktopBuildInfo.VERSION_CODE) ||
@@ -274,7 +276,17 @@ class LauncherController(
         }
     }
 
+    fun openConfigFolder() {
+        runCatching {
+            store.configDir.mkdirs()
+            Desktop.getDesktop().open(store.configDir)
+        }.onFailure {
+            notify("无法打开配置目录：${it.message ?: "未知错误"}")
+        }
+    }
+
     val dataRoot: File get() = store.root
+    val configRoot: File get() = store.configDir
     val minecraftDirectory: File get() = store.installationRoot()
     val serverUrl: String get() = DesktopBuildInfo.serverUrl
 
@@ -2019,6 +2031,19 @@ class LauncherController(
         notify("已从列表移除实例：${target.name}")
     }
 
+    /** Applies the configured home-page trash-button behavior to one instance. */
+    fun deleteInstanceFromHome(id: String) {
+        val instance = instances.value.firstOrNull { it.id == id } ?: return
+        if (
+            settings.value.instanceDeleteMode == INSTANCE_DELETE_FOLDER &&
+            instanceDeletionTargets(instance).isNotEmpty()
+        ) {
+            deleteInstanceFolderAndRecord(id)
+        } else {
+            deleteInstance(id)
+        }
+    }
+
     fun instanceFolderDeleteTargets(instanceId: String): List<File> {
         val instance = instances.value.firstOrNull { it.id == instanceId } ?: return emptyList()
         return instanceDeletionTargets(instance)
@@ -2291,11 +2316,15 @@ class LauncherController(
         val memoryMode = settingsNow.memoryMode
             .takeIf { it == MEMORY_MODE_MANUAL } ?: MEMORY_MODE_AUTO
         val memoryMb = settingsNow.memoryMb.coerceIn(MEMORY_MIN_MB, MEMORY_MAX_MB)
+        val deleteMode = settingsNow.instanceDeleteMode.takeIf {
+            it == INSTANCE_DELETE_LIST_ONLY || it == INSTANCE_DELETE_FOLDER
+        } ?: INSTANCE_DELETE_LIST_ONLY
         if (active != settingsNow.activeAccountId ||
             selected != settingsNow.selectedInstanceId ||
             interval != settingsNow.updateCheckInterval ||
             memoryMode != settingsNow.memoryMode ||
-            memoryMb != settingsNow.memoryMb
+            memoryMb != settingsNow.memoryMb ||
+            deleteMode != settingsNow.instanceDeleteMode
         ) {
             val next = settingsNow.copy(
                 activeAccountId = active,
@@ -2303,6 +2332,7 @@ class LauncherController(
                 updateCheckInterval = interval,
                 memoryMode = memoryMode,
                 memoryMb = memoryMb,
+                instanceDeleteMode = deleteMode,
             )
             settings.value = next
             store.saveSettings(next)

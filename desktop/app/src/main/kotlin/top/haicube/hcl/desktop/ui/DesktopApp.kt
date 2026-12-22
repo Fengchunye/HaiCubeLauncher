@@ -210,26 +210,27 @@ fun FrameWindowScope.HclDesktopApp(
                                 }
                             }
                         }
-                        OperationOverlay(
-                            state = operation,
-                            onCancel = controller::cancelOperation,
-                            onDismiss = controller::dismissOperationError,
-                        )
-                        SnackbarHost(
-                            hostState = snackbarHostState,
+                        Column(
                             modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(
-                                    start = 18.dp,
-                                    end = 18.dp,
-                                    top = 18.dp,
-                                    bottom = if (page == DesktopPage.HOME && instances.isNotEmpty()) {
-                                        88.dp
-                                    } else {
-                                        18.dp
-                                    },
-                                ),
-                        )
+                                .align(Alignment.TopEnd)
+                                .padding(22.dp)
+                                .width(350.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.End,
+                        ) {
+                            OperationOverlay(
+                                state = operation,
+                                onCancel = controller::cancelOperation,
+                                onDismiss = controller::dismissOperationError,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            SnackbarHost(
+                                hostState = snackbarHostState,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { data ->
+                                TopRightNotice(data.visuals.message)
+                            }
+                        }
                     }
                 }
             }
@@ -450,14 +451,15 @@ private fun DockItem(
 }
 
 @Composable
-private fun BoxScope.OperationOverlay(
+private fun OperationOverlay(
     state: DesktopOperationState?,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (state == null) return
     Surface(
-        modifier = Modifier.align(Alignment.TopEnd).padding(22.dp).width(350.dp),
+        modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
@@ -510,5 +512,24 @@ private fun BoxScope.OperationOverlay(
                 )
             }
         }
+    }
+}
+
+/** A global event notice, styled and placed like the launch operation card. */
+@Composable
+private fun TopRightNotice(message: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.padding(18.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

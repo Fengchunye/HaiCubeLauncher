@@ -187,6 +187,7 @@ class LauncherStore(context: Context) {
                         } else {
                             null
                         },
+                        favorite = item.optBoolean("favorite", false),
                     ),
                 )
             }
@@ -207,6 +208,7 @@ class LauncherStore(context: Context) {
                         .put("createdAt", instance.createdAt)
                         .put("launchCount", instance.launchCount)
                         .put("gameInstalled", instance.gameInstalled)
+                        .put("favorite", instance.favorite)
             if (instance.isolated != null) entry.put("isolated", instance.isolated)
             array.put(entry)
         }

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -52,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -111,7 +111,6 @@ private fun HclAppContent(viewModel: HclViewModel) {
     var handledHomeRequest by rememberSaveable { mutableStateOf(0) }
     var homeResetGeneration by rememberSaveable { mutableStateOf(0) }
     val currentTab = HclTab.entries[pagerState.currentPage]
-    val hasLaunchCapsule = currentTab == HclTab.INSTANCES && instances.isNotEmpty()
     val goToTab: (HclTab) -> Unit = { tab ->
         scope.launch {
             if (settings.animationsEnabled) {
@@ -201,21 +200,15 @@ private fun HclAppContent(viewModel: HclViewModel) {
                             }
                         }
                     }
-                    // Messages sit just above the launch capsule on the home tab
-                    // (and close to the dock elsewhere), over the page content.
                     SnackbarHost(
                         hostState = snackbarHostState,
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = if (hasLaunchCapsule) 84.dp else 8.dp),
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .widthIn(max = 350.dp),
                     ) { data ->
-                        Snackbar(
-                            snackbarData = data,
-                            containerColor = Color.Black,
-                            contentColor = Color.White,
-                            actionColor = Color.White,
-                        )
+                        TopRightNotice(data.visuals.message)
                     }
                 }
                 BottomDock(
@@ -270,6 +263,25 @@ private fun HclAppContent(viewModel: HclViewModel) {
                 onDismiss = viewModel::cancelModpackPrompt,
             )
         }
+    }
+}
+
+/** A global event notice, styled and placed like the desktop launch operation card. */
+@Composable
+private fun TopRightNotice(message: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.padding(18.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

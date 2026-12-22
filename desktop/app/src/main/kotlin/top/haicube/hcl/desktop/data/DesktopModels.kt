@@ -104,6 +104,8 @@ data class DesktopSettings(
     val ignoredAutoImportVersions: List<String> = emptyList(),
     /** What the launcher does after a game process starts. */
     val launcherVisibility: String = LAUNCHER_VISIBILITY_KEEP,
+    /** What the home-page trash button does when deleting an instance. */
+    val instanceDeleteMode: String = INSTANCE_DELETE_LIST_ONLY,
 )
 
 @Serializable
@@ -143,6 +145,9 @@ const val PROCESS_PRIORITY_HIGH = "high"
 const val LAUNCHER_VISIBILITY_KEEP = "keep"
 const val LAUNCHER_VISIBILITY_MINIMIZE = "minimize"
 const val LAUNCHER_VISIBILITY_EXIT = "exit"
+
+const val INSTANCE_DELETE_LIST_ONLY = "list_only"
+const val INSTANCE_DELETE_FOLDER = "delete_folder"
 
 const val UPDATE_CHECK_LAUNCH = "launch"
 const val UPDATE_CHECK_DAILY = "daily"

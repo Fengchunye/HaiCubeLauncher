@@ -1,7 +1,5 @@
 package top.haicube.hcl.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,19 +19,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,18 +45,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import top.haicube.hcl.HclViewModel
 import top.haicube.hcl.data.GameAccount
 import top.haicube.hcl.data.GameInstance
@@ -66,6 +67,7 @@ import top.haicube.hcl.ui.GameInstallState
 import top.haicube.hcl.ui.components.AccountFaceAvatar
 import top.haicube.hcl.ui.components.HclCard
 import top.haicube.hcl.ui.components.ScreenHeading
+import top.haicube.hcl.ui.components.TagChip
 import top.haicube.hcl.ui.components.loaderIconRes
 
 @Composable
@@ -100,10 +102,23 @@ fun InstancesScreen(
         )
         return
     }
-    val selectedInstance = instances.firstOrNull { it.id == selectedInstanceId } ?: instances.firstOrNull()
+    val orderedInstances = remember(instances) { instances.sortedByDescending { it.favorite } }
+    val favorites = orderedInstances.filter { it.favorite }
+    val others = orderedInstances.filterNot { it.favorite }
+    val instanceListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val toggleFavorite: (GameInstance) -> Unit = { instance ->
+        val wasFavorite = instance.favorite
+        viewModel.toggleInstanceFavorite(instance.id)
+        if (!wasFavorite) {
+            scope.launch { instanceListState.animateScrollToItem(3) }
+        }
+    }
+    val selectedInstance = instances.firstOrNull { it.id == selectedInstanceId } ?: orderedInstances.firstOrNull()
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
+            state = instanceListState,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
@@ -212,11 +227,54 @@ fun InstancesScreen(
                 }
             }
         } else {
-            items(instances, key = { it.id }) { instance ->
+            items(favorites, key = { it.id }) { instance ->
                 InstanceRow(
                     instance = instance,
+                    selected = instance.id == selectedInstance?.id,
                     installState = install?.takeIf { it.instanceId == instance.id },
-                    onOpen = { detailInstanceId = instance.id },
+                    onSelect = { viewModel.selectInstance(instance.id) },
+                    onOpenSettings = {
+                        viewModel.selectInstance(instance.id)
+                        detailInstanceId = instance.id
+                    },
+                    onToggleFavorite = { toggleFavorite(instance) },
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+            }
+            if (favorites.isNotEmpty() && others.isNotEmpty()) {
+                item(key = "favorite-divider") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HorizontalDivider(
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        )
+                        Text(
+                            text = "未收藏",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        )
+                    }
+                }
+            }
+            items(others, key = { it.id }) { instance ->
+                InstanceRow(
+                    instance = instance,
+                    selected = instance.id == selectedInstance?.id,
+                    installState = install?.takeIf { it.instanceId == instance.id },
+                    onSelect = { viewModel.selectInstance(instance.id) },
+                    onOpenSettings = {
+                        viewModel.selectInstance(instance.id)
+                        detailInstanceId = instance.id
+                    },
+                    onToggleFavorite = { toggleFavorite(instance) },
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
@@ -225,9 +283,7 @@ fun InstancesScreen(
 
         if (instances.isNotEmpty()) {
             LaunchCapsule(
-                instances = instances,
                 selected = selectedInstance,
-                onSelect = viewModel::selectInstance,
                 onLaunch = {
                     selectedInstance?.let(viewModel::launchInstance)
                 },
@@ -290,8 +346,11 @@ private fun AccountCard(
 @Composable
 private fun InstanceRow(
     instance: GameInstance,
+    selected: Boolean,
     installState: GameInstallState?,
-    onOpen: () -> Unit,
+    onSelect: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val loaderLabel = if (instance.loaderVersion.isBlank()) {
@@ -300,7 +359,7 @@ private fun InstanceRow(
         "${instance.loader} ${instance.loaderVersion}"
     }
     HclCard(
-        modifier = modifier.clickable(onClick = onOpen),
+        modifier = modifier.clickable(onClick = onSelect),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -330,6 +389,31 @@ private fun InstanceRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (selected) {
+                Spacer(Modifier.width(4.dp))
+                TagChip("当前")
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (instance.favorite) {
+                        Icons.Filled.Favorite
+                    } else {
+                        Icons.Filled.FavoriteBorder
+                    },
+                    contentDescription = if (instance.favorite) "取消收藏" else "收藏实例",
+                    tint = if (instance.favorite) {
+                        Color(0xFFE25268)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = "实例设置",
+                )
+            }
         }
         if (installState != null) {
             Spacer(Modifier.height(6.dp))
@@ -355,100 +439,40 @@ private fun InstanceRow(
 
 @Composable
 private fun LaunchCapsule(
-    instances: List<GameInstance>,
     selected: GameInstance?,
-    onSelect: (String) -> Unit,
     onLaunch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 0f else 180f,
-        animationSpec = tween(180),
-        label = "version-arrow",
-    )
-    Box(modifier) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 6.dp,
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .clickable(enabled = selected != null, onClick = onLaunch)
+                .padding(start = 16.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier
-                        .clickable(enabled = selected != null, onClick = onLaunch)
-                        .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Column(Modifier.widthIn(max = 164.dp)) {
-                        Text(
-                            text = "启动",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                        Text(
-                            text = selected?.name ?: "选择版本",
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(32.dp)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.3f)),
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(5.dp))
+            Column(Modifier.widthIn(max = 164.dp)) {
+                Text(
+                    text = "启动",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
                 )
-                Box(
-                    modifier = Modifier
-                        .clickable { expanded = true }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = "选择版本",
-                        modifier = Modifier.rotate(arrowRotation),
-                    )
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            instances.forEach { instance ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(
-                                text = instance.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = instanceSummary(instance),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    leadingIcon = if (instance.id == selected?.id) {
-                        { Icon(Icons.Filled.Check, contentDescription = "当前版本") }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        onSelect(instance.id)
-                        expanded = false
-                    },
+                Text(
+                    text = selected?.name ?: "选择版本",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

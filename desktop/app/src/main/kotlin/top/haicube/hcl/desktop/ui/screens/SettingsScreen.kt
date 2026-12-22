@@ -56,6 +56,8 @@ import kotlin.math.roundToInt
 import top.haicube.hcl.desktop.DesktopBuildInfo
 import top.haicube.hcl.desktop.LauncherController
 import top.haicube.hcl.desktop.data.GameWindowMode
+import top.haicube.hcl.desktop.data.INSTANCE_DELETE_FOLDER
+import top.haicube.hcl.desktop.data.INSTANCE_DELETE_LIST_ONLY
 import top.haicube.hcl.desktop.data.IP_PREFERENCE_IPV4
 import top.haicube.hcl.desktop.data.IP_PREFERENCE_IPV6
 import top.haicube.hcl.desktop.data.IP_PREFERENCE_SYSTEM
@@ -663,6 +665,39 @@ private fun ManageSettingsPage(
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     ) {
+        SettingsCard("首页实例删除") {
+            Text(
+                "首页实例右侧垃圾桶按钮的删除方式",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(
+                    label = "只从列表删除",
+                    selected = settings.instanceDeleteMode == INSTANCE_DELETE_LIST_ONLY,
+                    onClick = {
+                        controller.updateSettings { it.copy(instanceDeleteMode = INSTANCE_DELETE_LIST_ONLY) }
+                    },
+                )
+                ChoiceChip(
+                    label = "删除实例文件夹",
+                    selected = settings.instanceDeleteMode == INSTANCE_DELETE_FOLDER,
+                    onClick = {
+                        controller.updateSettings { it.copy(instanceDeleteMode = INSTANCE_DELETE_FOLDER) }
+                    },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "只从列表删除：移除 HCL 的实例记录，保留游戏文件、模组和存档。\n" +
+                    "删除实例文件夹：永久删除该实例的隔离游戏数据和版本核心文件夹，再从列表移除；共享游戏数据目录不会删除。\n" +
+                    "实例设置页中的两种删除按钮不受此处影响。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
         SettingsCard("下载源") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (settings.downloadSource == "official") {
@@ -690,7 +725,13 @@ private fun ManageSettingsPage(
         Spacer(Modifier.height(12.dp))
         SettingsCard("数据目录") {
             Text(
-                text = controller.dataRoot.absolutePath,
+                text = "启动器配置：${controller.configRoot.absolutePath}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "账户与用户数据：${controller.dataRoot.absolutePath}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -701,12 +742,17 @@ private fun ManageSettingsPage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = controller::openDataFolder) {
-                Text("打开数据目录")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = controller::openConfigFolder) {
+                    Text("打开配置目录")
+                }
+                OutlinedButton(onClick = controller::openDataFolder) {
+                    Text("打开用户数据目录")
+                }
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "accounts.json、settings.json、实例记录和 Java 运行时都在这里；登录令牌单独保存在 Windows DPAPI 加密文件中。",
+                "settings.json、实例记录和窗口位置保存在 EXE 所在目录的 .hcl 文件夹；accounts.json、DPAPI 加密登录令牌、皮肤/披风缓存、Java 运行时、缓存与日志保存在用户目录。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -814,7 +860,13 @@ private fun AboutSettingsPage(controller: LauncherController) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = controller.dataRoot.absolutePath,
+                text = "配置：${controller.configRoot.absolutePath}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "用户数据：${controller.dataRoot.absolutePath}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

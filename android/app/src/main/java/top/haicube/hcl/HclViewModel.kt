@@ -1124,6 +1124,16 @@ class HclViewModel(application: Application) : AndroidViewModel(application) {
         store.saveSelectedInstanceId(id)
     }
 
+    fun toggleInstanceFavorite(id: String) {
+        val current = instances.value.firstOrNull { it.id == id } ?: return
+        val next = instances.value.map {
+            if (it.id == id) it.copy(favorite = !current.favorite) else it
+        }
+        instances.value = next
+        store.saveInstances(next)
+        notifyUser(if (current.favorite) "已取消收藏：${current.name}" else "已收藏：${current.name}")
+    }
+
     fun setInstanceIsolation(instanceId: String, isolated: Boolean?) {
         val current = instances.value.firstOrNull { it.id == instanceId } ?: return
         if (current.isolated == isolated) return

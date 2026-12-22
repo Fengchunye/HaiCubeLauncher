@@ -1,8 +1,8 @@
 package top.haicube.hcl.desktop.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.PointerMatcher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,12 +21,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.onClick
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -34,8 +34,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,9 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -240,6 +238,8 @@ fun HomeScreen(
                                 controller.selectInstance(instance.id)
                                 settingsInstanceId = instance.id
                             },
+                            onOpenSettingsWithoutSelect = { settingsInstanceId = instance.id },
+                            onDelete = { controller.deleteInstanceFromHome(instance.id) },
                         )
                     }
                     if (favorites.isNotEmpty() && others.isNotEmpty()) {
@@ -275,6 +275,8 @@ fun HomeScreen(
                                 controller.selectInstance(instance.id)
                                 settingsInstanceId = instance.id
                             },
+                            onOpenSettingsWithoutSelect = { settingsInstanceId = instance.id },
+                            onDelete = { controller.deleteInstanceFromHome(instance.id) },
                         )
                     }
                 }
@@ -295,9 +297,7 @@ fun HomeScreen(
                     )
                 }
                 LaunchCapsule(
-                    instances = orderedInstances,
                     selected = selectedInstance,
-                    onSelect = { controller.selectInstance(it) },
                     onLaunch = {
                         selectedInstance?.let { instance ->
                             controller.selectInstance(instance.id)
@@ -384,15 +384,17 @@ private fun AccountOverview(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun InstanceCapsuleRow(
     instance: DesktopInstance,
     selected: Boolean,
     onSelect: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSettingsWithoutSelect: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Surface(
-        onClick = onSelect,
         shape = RoundedCornerShape(999.dp),
         color = if (selected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -407,7 +409,16 @@ private fun InstanceCapsuleRow(
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             },
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onClick(
+                matcher = PointerMatcher.mouse(PointerButton.Primary),
+                onClick = onSelect,
+            )
+            .onClick(
+                matcher = PointerMatcher.mouse(PointerButton.Secondary),
+                onClick = onOpenSettingsWithoutSelect,
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -460,6 +471,12 @@ private fun InstanceCapsuleRow(
                 onClick = onOpenSettings,
                 icon = Icons.Filled.Settings,
                 description = "实例设置",
+            )
+            CompactIconButton(
+                onClick = onDelete,
+                icon = Icons.Filled.Delete,
+                description = "删除实例",
+                tint = MaterialTheme.colorScheme.error,
             )
         }
     }
@@ -514,111 +531,41 @@ private fun StopAllGamesButton(
 
 @Composable
 private fun LaunchCapsule(
-    instances: List<DesktopInstance>,
     selected: DesktopInstance?,
-    onSelect: (String) -> Unit,
     onLaunch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 0f else 180f,
-        animationSpec = tween(durationMillis = 160),
-        label = "launchCapsuleArrow",
-    )
-    Box(modifier = modifier) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 8.dp,
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shadowElevation = 8.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .clickable(enabled = selected != null, onClick = onLaunch)
+                .padding(start = 18.dp, end = 20.dp, top = 9.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier
-                        .clickable(enabled = selected != null, onClick = onLaunch)
-                        .padding(start = 18.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Column(Modifier.widthIn(min = 126.dp, max = 164.dp)) {
-                        Text(
-                            text = "启动",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = selected?.name ?: "选择版本",
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(34.dp)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.28f)),
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Column(Modifier.widthIn(min = 126.dp, max = 164.dp)) {
+                Text(
+                    text = "启动",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
                 )
-                Box(
-                    modifier = Modifier
-                        .clickable { expanded = true }
-                        .padding(horizontal = 12.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = "选择版本",
-                        modifier = Modifier.rotate(arrowRotation),
-                    )
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            instances.forEach { instance ->
-                val isSelected = instance.id == selected?.id
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(
-                                text = instance.name,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = instanceSummary(instance),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    leadingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = "当前版本",
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        onSelect(instance.id)
-                        expanded = false
-                    },
+                Text(
+                    text = selected?.name ?: "选择版本",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

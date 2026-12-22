@@ -32,13 +32,24 @@ object LauncherPaths {
         return null
     }
 
+    private fun baseDirectory(): File {
+        val base = executableDirectory()
+            ?: File(System.getProperty("user.dir")?.trim().orEmpty().ifEmpty { "." })
+        return base
+    }
+
+    /**
+     * Portable launcher configuration beside the visible EXE. Settings,
+     * instance records and window position belong to this launcher folder;
+     * account and credential data stay in the user profile.
+     */
+    fun configDirectory(): File = File(baseDirectory(), ".hcl")
+
     /**
      * Portably installed game data. It is intentionally fixed beside the
      * visible launcher EXE, just like a standalone PCL installation.
      */
     fun minecraftDirectory(): File {
-        val base = executableDirectory()
-            ?: File(System.getProperty("user.dir")?.trim().orEmpty().ifEmpty { "." })
-        return File(base, ".minecraft")
+        return File(baseDirectory(), ".minecraft")
     }
 }
